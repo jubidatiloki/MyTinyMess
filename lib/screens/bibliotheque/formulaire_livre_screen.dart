@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../data/recherche_isbn.dart';
 import '../../models/isbn.dart';
 import '../../models/lieu.dart';
+import '../../models/genre.dart';
 import '../../models/livre.dart';
 import '../../state/bibliotheque_controller.dart';
 import '../../state/lieux_controller.dart';
@@ -60,7 +61,7 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
   String? _messageIsbn;
   bool _messageIsbnAlerte = false;
   bool _rechercheEnCours = false;
-  late final _genre = TextEditingController(text: widget.livre?.genre);
+  late String? _genre = widget.livre?.genre;
   late final _personne = TextEditingController(text: widget.livre?.personne);
   late final _notes = TextEditingController(text: widget.livre?.notes);
   late StatutLecture _statut = widget.livre?.statut ?? StatutLecture.aLire;
@@ -147,7 +148,10 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
         remplir(_titre, infos.titre);
         remplir(_auteur, infos.auteur);
         remplir(_annee, infos.annee?.toString());
-        remplir(_genre, infos.genre);
+        // Genre trouvé en ligne (souvent en anglais) → genre de la liste.
+        if (_genre == null) {
+          setState(() => _genre = genreDepuis(infos.genre));
+        }
         _message('Trouvé : « ${infos.titre} »');
       }
       if (doublon != null) {
@@ -173,15 +177,7 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
 
   @override
   void dispose() {
-    for (final c in [
-      _titre,
-      _auteur,
-      _annee,
-      _isbn,
-      _genre,
-      _personne,
-      _notes,
-    ]) {
+    for (final c in [_titre, _auteur, _annee, _isbn, _personne, _notes]) {
       c.dispose();
     }
     super.dispose();
@@ -206,7 +202,7 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
       auteur: _auteur.text.trim(),
       annee: entierOuNull(_annee.text),
       isbn: texteOuNull(_isbn.text),
-      genre: texteOuNull(_genre.text),
+      genre: _genre,
       statut: _statut,
       note: _note,
       notes: _notes.text.trim(),
@@ -335,9 +331,25 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: TextFormField(
-                    controller: _genre,
+                  child: DropdownButtonFormField<String?>(
+                    key: ValueKey('champ-genre-$_genre'),
+                    initialValue: _genre,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Genre'),
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('Non précisé'),
+                      ),
+                      for (final g in [
+                        ...genresLivre,
+                        // Genre libre d'une version précédente : gardé.
+                        if (_genre != null && !genresLivre.contains(_genre))
+                          _genre!,
+                      ])
+                        DropdownMenuItem(value: g, child: TexteAjuste(g)),
+                    ],
+                    onChanged: (g) => setState(() => _genre = g),
                   ),
                 ),
               ],

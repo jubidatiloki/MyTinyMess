@@ -171,6 +171,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('copier-fiche')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('partage-lien')));
+    await tester.pumpAndSettle();
     expect(copie, textePartage(_boulanger));
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();

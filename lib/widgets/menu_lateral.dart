@@ -28,9 +28,13 @@ class MenuLateral extends StatelessWidget {
     required this.courante,
     required this.onChoisir,
     this.fixe = false,
+    this.visible,
   });
 
   final Section courante;
+
+  /// Rubriques affichées (préférences) ; toutes par défaut.
+  final bool Function(Section)? visible;
   final ValueChanged<Section> onChoisir;
 
   /// Menu affiché en permanence à gauche (et non en tiroir).
@@ -83,7 +87,8 @@ class MenuLateral extends StatelessWidget {
                 child: ListView(
                   padding: EdgeInsets.zero,
                   children: [
-                    for (final s in Section.collections) item(s),
+                    for (final s in Section.collections)
+                      if (visible?.call(s) ?? true) item(s),
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -92,7 +97,9 @@ class MenuLateral extends StatelessWidget {
                       child: Divider(color: p.separateur, height: 1),
                     ),
                     for (final s in Section.values)
-                      if (!Section.collections.contains(s)) item(s),
+                      if (!Section.collections.contains(s) &&
+                          (visible?.call(s) ?? true))
+                        item(s),
                   ],
                 ),
               ),

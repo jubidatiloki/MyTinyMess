@@ -26,9 +26,32 @@ class PreferencesController extends ChangeNotifier {
   bool _agendaCalendrier = false;
   bool _epuisesVisibles = true;
   Set<String> _replies = {};
+  Set<String> _rubriquesCachees = {};
 
   ChoixTheme get theme => _theme;
-  Section get ecranDemarrage => _ecranDemarrage;
+
+  /// Écran d'ouverture (la vue d'ensemble si sa rubrique est cachée).
+  Section get ecranDemarrage =>
+      estVisible(_ecranDemarrage) ? _ecranDemarrage : Section.accueil;
+
+  /// Rubriques cachées du menu latéral (noms des sections).
+  Set<String> get rubriquesCachees => Set.unmodifiable(_rubriquesCachees);
+
+  bool estVisible(Section s) => !_rubriquesCachees.contains(s.name);
+
+  /// Affiche ou cache une rubrique du menu (seulement celles qui peuvent
+  /// l'être).
+  Future<void> changerVisibilite(Section s, bool visible) async {
+    if (!Section.masquables.contains(s)) {
+      return;
+    }
+    if (visible) {
+      _rubriquesCachees.remove(s.name);
+    } else {
+      _rubriquesCachees.add(s.name);
+    }
+    await _sauver();
+  }
 
   /// Menu latéral toujours visible à gauche (sur les écrans assez larges).
   bool get menuFixe => _menuFixe;
@@ -58,6 +81,9 @@ class PreferencesController extends ChangeNotifier {
       _menuFixe = p['menuFixe'] as bool? ?? true;
       _agendaCalendrier = p['agendaCalendrier'] as bool? ?? false;
       _epuisesVisibles = p['epuisesVisibles'] as bool? ?? true;
+      _rubriquesCachees = {
+        ...?(p['rubriquesCachees'] as List?)?.cast<String>(),
+      };
       _replies = {...?(p['replies'] as List?)?.cast<String>()};
     }
     notifyListeners();
@@ -109,6 +135,7 @@ class PreferencesController extends ChangeNotifier {
         'menuFixe': _menuFixe,
         'agendaCalendrier': _agendaCalendrier,
         'epuisesVisibles': _epuisesVisibles,
+        'rubriquesCachees': _rubriquesCachees.toList(),
         'replies': _replies.toList(),
       },
     ]);

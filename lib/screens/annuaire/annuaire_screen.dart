@@ -8,6 +8,7 @@ import '../../widgets/communs.dart';
 import '../../widgets/page.dart';
 import 'adresse_detail_screen.dart';
 import 'formulaire_adresse_screen.dart';
+import 'partage.dart';
 
 IconData iconeTypeAdresse(TypeAdresse t) => switch (t) {
   TypeAdresse.personne => Icons.person_outline,
@@ -20,6 +21,19 @@ IconData iconeTypeAdresse(TypeAdresse t) => switch (t) {
   TypeAdresse.sortie => Icons.place_outlined,
   TypeAdresse.application => Icons.apps,
   TypeAdresse.autre => Icons.bookmark_border,
+};
+
+Color couleurTypeAdresse(TypeAdresse t) => switch (t) {
+  TypeAdresse.personne => const Color(0xFF5B9BE0),
+  TypeAdresse.commerce => const Color(0xFFE5913A),
+  TypeAdresse.restaurant => const Color(0xFFD9645A),
+  TypeAdresse.artisan => const Color(0xFFC9A26B),
+  TypeAdresse.sante => const Color(0xFF4FB286),
+  TypeAdresse.site => const Color(0xFF4FA3B8),
+  TypeAdresse.festival => const Color(0xFFC77DD1),
+  TypeAdresse.sortie => const Color(0xFF6CBF5F),
+  TypeAdresse.application => const Color(0xFF8C82E0),
+  TypeAdresse.autre => const Color(0xFF8A9690),
 };
 
 const couleurFavori = Color(0xFFE5A23A);
@@ -214,17 +228,28 @@ class _AnnuaireScreenState extends State<AnnuaireScreen> {
     ].where((t) => t.isNotEmpty).join('\n');
     return CarteLigne(
       key: Key('adresse-${a.id}'),
-      leading: IconeCarree(iconeTypeAdresse(a.type)),
+      leading: IconeCarree(
+        iconeTypeAdresse(a.type),
+        couleur: couleurTypeAdresse(a.type),
+      ),
       title: Text(a.nom),
       subtitle: details.isEmpty ? null : Text(details),
-      trailing: IconButton(
-        tooltip: a.favori ? 'Retirer des favoris' : 'Mettre en favori',
-        icon: Icon(
-          a.favori ? Icons.star : Icons.star_border,
-          color: a.favori ? couleurFavori : null,
+      actions: [
+        IconButton(
+          key: Key('partager-${a.id}'),
+          tooltip: 'Partager',
+          icon: const Icon(Icons.share_outlined),
+          onPressed: () => partagerAdresse(context, a, widget.partager),
         ),
-        onPressed: () => widget.annuaire.basculerFavori(a.id),
-      ),
+        IconButton(
+          tooltip: a.favori ? 'Retirer des favoris' : 'Mettre en favori',
+          icon: Icon(
+            a.favori ? Icons.star : Icons.star_border,
+            color: a.favori ? couleurFavori : null,
+          ),
+          onPressed: () => widget.annuaire.basculerFavori(a.id),
+        ),
+      ],
       onTap: () => _ouvrir(a),
     );
   }

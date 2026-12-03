@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../data/liens.dart';
 import '../../data/partage_adresse.dart';
@@ -10,6 +9,7 @@ import '../../widgets/page.dart';
 import '../repas/actions_repas.dart';
 import 'annuaire_screen.dart';
 import 'formulaire_adresse_screen.dart';
+import 'partage.dart';
 
 /// Fiche d'une bonne adresse : toucher une ligne appelle, écrit ou ouvre.
 class AdresseDetailScreen extends StatelessWidget {
@@ -31,30 +31,6 @@ class AdresseDetailScreen extends StatelessWidget {
       await informer(
         context,
         'Aucune application de cet appareil n\'a pu ouvrir ce lien.',
-      );
-    }
-  }
-
-  /// Menu de partage de l'appareil ; sinon la fiche est copiée.
-  Future<void> _partager(BuildContext context, Adresse a) async {
-    if (!await partager(textePartage(a), a.nom) && context.mounted) {
-      await _copier(context, a);
-    }
-  }
-
-  Future<void> _copier(BuildContext context, Adresse a) async {
-    var copie = true;
-    try {
-      await Clipboard.setData(ClipboardData(text: textePartage(a)));
-    } catch (_) {
-      copie = false;
-    }
-    if (context.mounted) {
-      await informer(
-        context,
-        copie
-            ? 'Fiche copiée : collez-la dans un message pour la partager.'
-            : 'La copie n\'a pas fonctionné sur cet appareil.',
       );
     }
   }
@@ -157,7 +133,10 @@ class AdresseDetailScreen extends StatelessWidget {
             CarteGroupe(
               enfants: [
                 ListTile(
-                  leading: IconeCarree(iconeTypeAdresse(a.type)),
+                  leading: IconeCarree(
+                    iconeTypeAdresse(a.type),
+                    couleur: couleurTypeAdresse(a.type),
+                  ),
                   title: Text(a.description ?? a.type.libelle),
                   subtitle: a.description == null ? null : Text(a.type.libelle),
                 ),
@@ -189,14 +168,14 @@ class AdresseDetailScreen extends StatelessWidget {
               key: const Key('partager-fiche'),
               icon: const Icon(Icons.share_outlined),
               label: const Text('Partager'),
-              onPressed: () => _partager(context, a),
+              onPressed: () => partagerAdresse(context, a, partager),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const Key('copier-fiche'),
               icon: const Icon(Icons.copy_outlined),
               label: const Text('Copier la fiche'),
-              onPressed: () => _copier(context, a),
+              onPressed: () => copierAdresse(context, a),
             ),
           ],
         ),

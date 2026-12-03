@@ -17,6 +17,7 @@ class Calendrier extends StatelessWidget {
     required this.mois,
     required this.choisi,
     required this.onChoisir,
+    this.filtre = FiltreAgenda.tout,
   });
 
   final Cuisine cuisine;
@@ -25,6 +26,9 @@ class Calendrier extends StatelessWidget {
   final DateTime mois;
   final DateTime choisi;
   final ValueChanged<DateTime> onChoisir;
+
+  /// Ce qui est montré (points et titres).
+  final FiltreAgenda filtre;
 
   @override
   Widget build(BuildContext context) {
@@ -67,8 +71,13 @@ class Calendrier extends StatelessWidget {
                         jour: j,
                         horsMois: j.month != mois.month,
                         choisi: j == jourDe(choisi),
-                        evenements: cuisine.evenements.du(j),
-                        repas: cuisine.repas.entre(j, 1).length,
+                        evenements: cuisine.evenements
+                            .du(j)
+                            .where(filtre.garde)
+                            .toList(),
+                        repas: filtre.montreRepas
+                            ? cuisine.repas.entre(j, 1).length
+                            : 0,
                         onTap: () => onChoisir(j),
                       ),
                     ),

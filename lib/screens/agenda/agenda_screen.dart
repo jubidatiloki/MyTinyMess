@@ -13,6 +13,21 @@ import '../repas/recette_detail_screen.dart';
 import '../repas/recettes_screen.dart';
 import 'calendrier.dart';
 
+/// Icône et couleur de chaque sorte d'événement.
+IconData iconeTypeEvenement(TypeEvenement t) => switch (t) {
+  TypeEvenement.rendezVous => Icons.schedule,
+  TypeEvenement.activite => Icons.directions_run,
+  TypeEvenement.aFaire => Icons.check_box_outlined,
+  TypeEvenement.evenement => Icons.celebration_outlined,
+};
+
+Color couleurTypeEvenement(TypeEvenement t) => switch (t) {
+  TypeEvenement.rendezVous => const Color(0xFF5B9BE0),
+  TypeEvenement.activite => const Color(0xFF4FB286),
+  TypeEvenement.aFaire => const Color(0xFFE5A23A),
+  TypeEvenement.evenement => const Color(0xFFC77DD1),
+};
+
 /// Rubrique « Agenda » : une semaine, avec pour chaque jour les événements
 /// et les repas du midi et du soir.
 class AgendaScreen extends StatefulWidget {
@@ -36,6 +51,10 @@ class AgendaScreen extends StatefulWidget {
 class _AgendaScreenState extends State<AgendaScreen> {
   /// Jour choisi : il fixe la semaine ou le mois affiché.
   late DateTime _jour = jourDe(DateTime.now());
+  FiltreAgenda _filtre = FiltreAgenda.tout;
+
+  /// Sorte proposée pour un ajout : celle du filtre, sinon un rendez-vous.
+  TypeEvenement get _typeAjout => _filtre.type ?? TypeEvenement.rendezVous;
 
   DateTime get _lundi => debutSemaine(_jour);
   bool get _calendrier => widget.preferences.agendaCalendrier;
@@ -142,7 +161,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
         ),
       ],
       bouton: BoutonAjout(
-        libelle: 'Ajouter un événement',
+        libelle: 'Ajouter à l\'agenda',
         onPressed: () {
           // Calendrier : le jour choisi. Semaine : aujourd'hui si on regarde
           // la semaine en cours, sinon le lundi.
@@ -151,6 +170,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
           editerEvenement(
             context,
             _c,
+            type: _typeAjout,
             jour: _calendrier
                 ? _jour
                 : cetteSemaine
@@ -205,20 +225,46 @@ class _AgendaScreenState extends State<AgendaScreen> {
               ),
             ],
           ),
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final f in FiltreAgenda.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      key: Key('filtre-agenda-${f.name}'),
+                      label: Text(f.libelle),
+                      selected: _filtre == f,
+                      onSelected: (_) => setState(() => _filtre = f),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
           if (_calendrier) ...[
             Calendrier(
               cuisine: _c,
               mois: _jour,
               choisi: _jour,
+              filtre: _filtre,
               onChoisir: (j) => setState(() => _jour = j),
             ),
             const SizedBox(height: 12),
-            _Jour(cuisine: _c, jour: _jour, onChoisirRepas: _choisirRepas),
+            _Jour(
+              cuisine: _c,
+              jour: _jour,
+              filtre: _filtre,
+              onChoisirRepas: _choisirRepas,
+            ),
           ] else
             for (var i = 0; i < 7; i++)
               _Jour(
                 cuisine: _c,
                 jour: plusJours(_lundi, i),
+                filtre: _filtre,
                 onChoisirRepas: _choisirRepas,
               ),
         ],
@@ -232,17 +278,19 @@ class _Jour extends StatelessWidget {
     required this.cuisine,
     required this.jour,
     required this.onChoisirRepas,
+    this.filtre = FiltreAgenda.tout,
   });
 
   final Cuisine cuisine;
   final DateTime jour;
+  final FiltreAgenda filtre;
   final Future<void> Function(DateTime, MomentRepas) onChoisirRepas;
 
   @override
   Widget build(BuildContext context) {
     final p = PaletteOdv.de(context);
     final aujourdhui = jourDe(DateTime.now()) == jourDe(jour);
-    final evenements = cuisine.evenements.du(jour);
+    final evenements = cuisine.evenements.du(jour).where(filtre.garde);
     final titre = jourEnLettres(jour);
     return Padding(
       key: Key('jour-${jour.year}-${jour.month}-${jour.day}'),
@@ -274,30 +322,63 @@ class _Jour extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Ajouter un événement ce jour',
+                      tooltip: 'Ajouter à l\'agenda ce jour',
                       icon: const Icon(Icons.add, size: 20),
-                      onPressed: () =>
-                          editerEvenement(context, cuisine, jour: jour),
+                      onPressed: () => editerEvenement(
+                        context,
+                        cuisine,
+                        jour: jour,
+                        type: filtre.type ?? TypeEvenement.rendezVous,
+                      ),
                     ),
                   ],
                 ),
               ),
               for (final e in evenements)
                 ListTile(
+                  key: Key('evenement-${e.id}'),
                   dense: true,
-                  leading: const Icon(Icons.event_note_outlined),
-                  title: Text(e.titre),
-                  subtitle: e.notes.isEmpty ? null : Text(e.notes),
-                  trailing: Text(e.heure ?? 'Journée'),
+                  leading: e.type == TypeEvenement.aFaire
+                      ? Checkbox(
+                          key: Key('fait-${e.id}'),
+                          value: e.fait,
+                          activeColor: couleurTypeEvenement(e.type),
+                          onChanged: (_) =>
+                              cuisine.evenements.basculerFait(e.id),
+                        )
+                      : Icon(
+                          iconeTypeEvenement(e.type),
+                          color: couleurTypeEvenement(e.type),
+                        ),
+                  title: Text(
+                    e.titre,
+                    style: e.fait
+                        ? TextStyle(
+                            decoration: TextDecoration.lineThrough,
+                            color: p.texteSecondaire,
+                          )
+                        : null,
+                  ),
+                  subtitle: Text(
+                    [
+                      e.type.libelle,
+                      if (e.notes.isNotEmpty) e.notes,
+                    ].join(' · '),
+                  ),
+                  trailing: Text(
+                    e.heure ??
+                        (e.type == TypeEvenement.aFaire ? '' : 'Journée'),
+                  ),
                   onTap: () => editerEvenement(context, cuisine, evenement: e),
                 ),
-              for (final m in MomentRepas.values)
-                _LigneRepas(
-                  cuisine: cuisine,
-                  jour: jour,
-                  moment: m,
-                  onChoisir: () => onChoisirRepas(jour, m),
-                ),
+              if (filtre.montreRepas)
+                for (final m in MomentRepas.values)
+                  _LigneRepas(
+                    cuisine: cuisine,
+                    jour: jour,
+                    moment: m,
+                    onChoisir: () => onChoisirRepas(jour, m),
+                  ),
             ],
           ),
         ),
@@ -461,12 +542,14 @@ Future<void> editerEvenement(
   Cuisine cuisine, {
   Evenement? evenement,
   DateTime? jour,
+  TypeEvenement type = TypeEvenement.rendezVous,
 }) => showDialog<void>(
   context: context,
   builder: (_) => _DialogueEvenement(
     cuisine: cuisine,
     evenement: evenement,
     jour: jour ?? DateTime.now(),
+    type: type,
   ),
 );
 
@@ -475,11 +558,13 @@ class _DialogueEvenement extends StatefulWidget {
     required this.cuisine,
     required this.jour,
     this.evenement,
+    this.type = TypeEvenement.rendezVous,
   });
 
   final Cuisine cuisine;
   final DateTime jour;
   final Evenement? evenement;
+  final TypeEvenement type;
 
   @override
   State<_DialogueEvenement> createState() => _DialogueEvenementState();
@@ -490,6 +575,7 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
   late final _notes = TextEditingController(text: widget.evenement?.notes);
   late DateTime _date = widget.evenement?.date ?? jourDe(widget.jour);
   late String? _heure = widget.evenement?.heure;
+  late TypeEvenement _type = widget.evenement?.type ?? widget.type;
   String? _erreur;
 
   @override
@@ -511,6 +597,8 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
         date: _date,
         heure: _heure,
         notes: _notes.text.trim(),
+        type: _type,
+        fait: widget.evenement?.fait ?? false,
       ),
     );
     if (mounted) {
@@ -529,7 +617,9 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(
-        widget.evenement == null ? 'Nouvel événement' : 'Modifier l\'événement',
+        widget.evenement == null
+            ? 'Ajouter à l\'agenda'
+            : 'Modifier : ${_type.libelle.toLowerCase()}',
       ),
       content: SizedBox(
         width: 380,
@@ -537,6 +627,26 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final t in TypeEvenement.values)
+                  ChoiceChip(
+                    key: Key('type-evenement-${t.name}'),
+                    avatar: Icon(
+                      iconeTypeEvenement(t),
+                      size: 18,
+                      color: couleurTypeEvenement(t),
+                    ),
+                    label: Text(t.libelle),
+                    selected: _type == t,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _type = t),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
             TextField(
               key: const Key('champ-titre-evenement'),
               controller: _titre,
@@ -544,7 +654,7 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: 'Titre',
-                hintText: 'Dîner chez Paul, dentiste…',
+                hintText: _type.exemples,
                 errorText: _erreur,
               ),
             ),

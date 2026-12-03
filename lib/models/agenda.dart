@@ -9,7 +9,39 @@ enum MomentRepas {
 
 DateTime jourDe(DateTime d) => DateTime(d.year, d.month, d.day);
 
-/// Événement de l'agenda : rendez-vous, invités, anniversaire…
+/// Sorte d'élément de l'agenda (hors repas).
+enum TypeEvenement {
+  rendezVous('Rendez-vous', 'Dentiste, coiffeur, réunion…'),
+  activite('Activité', 'Piscine, randonnée, cinéma…'),
+  aFaire('À faire', 'Appeler la banque, arroser les plantes…'),
+  evenement('Événement', 'Anniversaire, dîner chez Paul…');
+
+  const TypeEvenement(this.libelle, this.exemples);
+  final String libelle;
+  final String exemples;
+}
+
+/// Filtre de l'agenda : tout, les repas, ou une sorte d'événement.
+enum FiltreAgenda {
+  tout('Tout', null),
+  repas('Repas', null),
+  rendezVous('Rendez-vous', TypeEvenement.rendezVous),
+  activites('Activités', TypeEvenement.activite),
+  aFaire('À faire', TypeEvenement.aFaire),
+  evenements('Événements', TypeEvenement.evenement);
+
+  const FiltreAgenda(this.libelle, this.type);
+  final String libelle;
+
+  /// Sorte d'événement gardée (null : tout, ou les repas seuls).
+  final TypeEvenement? type;
+
+  bool get montreRepas => this == tout || this == repas;
+
+  bool garde(Evenement e) => this == tout || e.type == type;
+}
+
+/// Élément de l'agenda : rendez-vous, activité, chose à faire, événement.
 class Evenement {
   const Evenement({
     required this.id,
@@ -17,10 +49,16 @@ class Evenement {
     required this.date,
     this.heure,
     this.notes = '',
+    this.type = TypeEvenement.evenement,
+    this.fait = false,
   });
 
   final String id;
   final String titre;
+  final TypeEvenement type;
+
+  /// Chose à faire cochée (faite).
+  final bool fait;
 
   /// Jour de l'événement (l'heure éventuelle est dans [heure]).
   final DateTime date;
@@ -35,7 +73,19 @@ class Evenement {
     'date': jourDe(date).toIso8601String(),
     'heure': ?heure,
     'notes': notes,
+    'type': type.name,
+    if (fait) 'fait': true,
   };
+
+  Evenement avecFait(bool f) => Evenement(
+    id: id,
+    titre: titre,
+    date: date,
+    heure: heure,
+    notes: notes,
+    type: type,
+    fait: f,
+  );
 
   factory Evenement.fromJson(Map<String, dynamic> json) => Evenement(
     id: json['id'] as String,
@@ -43,6 +93,12 @@ class Evenement {
     date: DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime(2000),
     heure: json['heure'] as String?,
     notes: json['notes'] as String? ?? '',
+    // Événements des versions précédentes : « Événement ».
+    type: TypeEvenement.values.firstWhere(
+      (t) => t.name == json['type'],
+      orElse: () => TypeEvenement.evenement,
+    ),
+    fait: json['fait'] as bool? ?? false,
   );
 }
 

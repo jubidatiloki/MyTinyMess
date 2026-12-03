@@ -83,7 +83,11 @@ class _RacineScreenState extends State<RacineScreen> {
 
   void _gererLieux() => _ouvrir(Section.emplacements);
 
-  Widget _ecran(Widget? menu) => switch (_section) {
+  /// Rubrique affichée : la vue d'ensemble si celle choisie a été cachée.
+  Section get _affichee =>
+      widget.preferences.estVisible(_section) ? _section : Section.accueil;
+
+  Widget _ecran(Widget? menu) => switch (_affichee) {
     Section.accueil => TableauDeBordScreen(
       preferences: widget.preferences,
       cuisine: widget.cuisine,
@@ -163,7 +167,7 @@ class _RacineScreenState extends State<RacineScreen> {
     // Bouton « précédent » (téléphone, navigateur) : depuis une rubrique, on
     // revient à la vue d'ensemble au lieu de quitter l'application.
     return PopScope(
-      canPop: _section == Section.accueil,
+      canPop: _affichee == Section.accueil,
       onPopInvokedWithResult: (aQuitte, _) {
         if (!aQuitte) {
           _ouvrir(Section.accueil);
@@ -177,9 +181,10 @@ class _RacineScreenState extends State<RacineScreen> {
                 widget.preferences.menuFixe &&
                 contraintes.maxWidth >= RacineScreen.largeurMenuFixe;
             final menu = MenuLateral(
-              courante: _section,
+              courante: _affichee,
               onChoisir: _ouvrir,
               fixe: fixe,
+              visible: widget.preferences.estVisible,
             );
             if (!fixe) {
               return _ecran(menu);

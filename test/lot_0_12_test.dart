@@ -204,7 +204,7 @@ void main() {
     await _toucher(tester, find.byKey(Key('cal-${s.year}-${s.month}-15')));
 
     // Un nouvel événement est proposé au jour choisi.
-    await tester.tap(find.byTooltip('Ajouter un événement'));
+    await tester.tap(find.byTooltip('Ajouter à l\'agenda'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('champ-titre-evenement')),

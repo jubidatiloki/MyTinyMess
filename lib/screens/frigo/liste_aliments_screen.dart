@@ -336,7 +336,13 @@ class _LigneAliment extends StatelessWidget {
     return Opacity(
       opacity: a.enStock ? 1 : 0.5,
       child: CarteLigne(
-        leading: IconeCarree(iconeCategorie(a.categorie), couleur: alerte),
+        leading: IconeCarree(
+          styleCategorie(a.categorie).icone,
+          // Sans catégorie : la couleur d'alerte de la péremption.
+          couleur: a.categorie == null
+              ? alerte
+              : styleCategorie(a.categorie).couleur,
+        ),
         title: Text(titre),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -7,6 +7,7 @@ import '../state/frigo_controller.dart';
 import '../state/preferences_controller.dart';
 import '../state/types_bouteille_controller.dart';
 import '../theme.dart';
+import '../widgets/menu_lateral.dart';
 import '../widgets/page.dart';
 import 'cave/types_bouteille_screen.dart';
 import 'frigo/categories_screen.dart';
@@ -125,6 +126,19 @@ class PreferencesScreen extends StatelessWidget {
                 ),
               ],
             ),
+            const TitreSection('Rubriques du menu'),
+            CarteGroupe(
+              enfants: [
+                for (final s in Section.masquables)
+                  SwitchListTile(
+                    key: Key('pref-rubrique-${s.name}'),
+                    secondary: IconeCarree(iconeSection(s)),
+                    title: Text(s.libelle),
+                    value: controller.estVisible(s),
+                    onChanged: (v) => controller.changerVisibilite(s, v),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -155,11 +169,12 @@ class _ChoixDemarrage extends StatelessWidget {
           dropdownColor: p.carte,
           items: [
             for (final s in Section.demarrages)
-              DropdownMenuItem(
-                key: Key('demarrage-${s.name}'),
-                value: s,
-                child: Text(s.libelle),
-              ),
+              if (controller.estVisible(s))
+                DropdownMenuItem(
+                  key: Key('demarrage-${s.name}'),
+                  value: s,
+                  child: Text(s.libelle),
+                ),
           ],
           onChanged: (s) {
             if (s != null) {

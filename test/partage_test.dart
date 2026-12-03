@@ -131,6 +131,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('partager-fiche')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('partage-lien')));
+    await tester.pumpAndSettle();
     expect(partages, [(textePartage(_boulanger), 'Au bon pain')]);
     expect(find.byType(AlertDialog), findsNothing);
   });

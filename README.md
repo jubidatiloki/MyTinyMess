@@ -6,6 +6,8 @@ Gérer sa **bibliothèque**, sa **cave**, son **frigo**, ses **repas**, son **ag
 - **Cave** : nom, type (liste paramétrable : rouge, blanc, bière…), producteur, appellation, région, millésime, « à boire avant », nombre de bouteilles avec boutons + / −, historique des entrées et sorties, et **emplacement exact** (lieu, rangée, colonne).
 - **Frigo** : aliments avec quantité et unité (4 tranches, 2 conserves…) modifiables depuis la liste, contenance, date de péremption (en orange quand il faut les consommer dans les 3 jours, en rouge une fois périmés) et emplacement (frigo, congélateur, placard…). Catégories d'aliments à définir dans les préférences, avec filtre. Les aliments épuisés peuvent être cachés ou supprimés ; un curseur indique ce qu'il reste d'un aliment entamé (« reste environ 50 % »). Variante d'un aliment (« pommes de terre · grenailles ») et icône selon la catégorie.
 - **Nouveautés** : les évolutions de chaque version, dans le menu.
+- **Agenda** : rendez-vous, activités, choses à faire à cocher et repas, avec filtres.
+- **Préférences** : rubriques du menu à afficher ou cacher.
 - **Repas & recettes** : propositions selon le contenu du frigo, par style (gourmand, light, rapide, végétarien, économique), avec les ingrédients manquants ; apéritifs et boissons ; carnet de 72 recettes avec conseils, vos propres recettes, et recherche de recettes en ligne (en anglais).
 - **Agenda** : vue semaine ou calendrier du mois, avec événements (rendez-vous, invités…) et repas du midi et du soir ; les ingrédients manquants de la semaine partent dans la liste de courses.
 - **Liste de courses** : articles ajoutés à la main, depuis le frigo ou depuis une recette ; une fois achetés, ils se rangent dans le frigo en un geste.

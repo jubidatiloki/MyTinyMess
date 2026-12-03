@@ -26,6 +26,14 @@ class EvenementsController extends CollectionController<Evenement> {
     return elements.where((e) => jourDe(e.date) == j).toList()
       ..sort((a, b) => (a.heure ?? '').compareTo(b.heure ?? ''));
   }
+
+  /// Coche ou décoche une chose à faire.
+  Future<void> basculerFait(String id) async {
+    final e = parId(id);
+    if (e != null) {
+      await enregistrer(e.avecFait(!e.fait));
+    }
+  }
 }
 
 /// Repas prévus (clé `repas`) : un par jour et par moment.

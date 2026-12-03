@@ -35,6 +35,41 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.18.0', '03/12/2026', [
+    Nouveaute(
+      _a,
+      'Agenda : rendez-vous, activités et choses à faire (à cocher), en plus '
+      'des événements et des repas.',
+    ),
+    Nouveaute(
+      _a,
+      'Agenda : filtre sur les repas, les rendez-vous, les activités ou les '
+      'choses à faire.',
+    ),
+    Nouveaute(
+      _a,
+      'Bibliothèque : liste de genres (avec « Autre »), remplie au scan de '
+      'l\'ISBN quand le genre est trouvé.',
+    ),
+    Nouveaute(
+      _a,
+      'Préférences : afficher ou cacher les rubriques du menu latéral.',
+    ),
+    Nouveaute(
+      _a,
+      'Annuaire : bouton « Partager » sur chaque adresse de la liste.',
+    ),
+    Nouveaute(
+      _a,
+      'Annuaire : partager les informations en texte, ou avec le lien '
+      'My Tiny Mess.',
+    ),
+    Nouveaute(
+      _m,
+      'Icônes en couleur pour les catégories d\'aliments et les types '
+      'd\'adresses.',
+    ),
+  ]),
   VersionApp('0.17.0', '27/11/2026', [
     Nouveaute(
       _a,

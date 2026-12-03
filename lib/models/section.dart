@@ -27,6 +27,21 @@ enum Section {
     annuaire,
   ];
 
+  /// Rubriques que l'on peut cacher du menu (préférences). La vue
+  /// d'ensemble, les préférences et « À propos » restent toujours.
+  static const masquables = [
+    bibliotheque,
+    cave,
+    frigo,
+    recettes,
+    courses,
+    agenda,
+    annuaire,
+    emplacements,
+    bazar,
+    nouveautes,
+  ];
+
   /// Rubriques « collections » (le reste est séparé par un trait).
   static const collections = [
     accueil,

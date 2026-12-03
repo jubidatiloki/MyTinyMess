@@ -796,7 +796,7 @@ void main() {
   testWidgets('agenda : événement et repas libre du jour', (tester) async {
     final depot = await lancer(tester);
     await ouvrir(tester, Section.agenda);
-    await tester.tap(find.byTooltip('Ajouter un événement'));
+    await tester.tap(find.byTooltip('Ajouter à l\'agenda'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('champ-titre-evenement')),

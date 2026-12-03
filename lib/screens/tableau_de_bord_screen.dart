@@ -305,42 +305,46 @@ class TableauDeBordScreen extends StatelessWidget {
       spacing: 16,
       runSpacing: 16,
       children: [
-        TuileCompteur(
-          key: const Key('tuile-livres'),
-          nombre: livres,
-          libelle: livres > 1 ? 'livres' : 'livre',
-          image: 'assets/images/bibliotheque.jpg',
-          icone: Icons.menu_book,
-          couleurs: const [Color(0xFF6B4A2B), Color(0xFF2E2016)],
-          onTap: () => onOuvrir(Section.bibliotheque),
-        ),
-        TuileCompteur(
-          key: const Key('tuile-bouteilles'),
-          nombre: bouteilles,
-          libelle: bouteilles > 1 ? 'bouteilles' : 'bouteille',
-          image: 'assets/images/cave.jpg',
-          icone: Icons.wine_bar,
-          couleurs: const [Color(0xFF7B1E3A), Color(0xFF2A1218)],
-          onTap: () => onOuvrir(Section.cave),
-        ),
-        TuileCompteur(
-          key: const Key('tuile-aliments'),
-          nombre: aliments,
-          libelle: aliments > 1 ? 'aliments' : 'aliment',
-          image: 'assets/images/frigo.jpg',
-          icone: Icons.kitchen,
-          couleurs: const [Color(0xFF2F6F7E), Color(0xFF143238)],
-          onTap: () => onOuvrir(Section.frigo),
-        ),
-        TuileCompteur(
-          key: const Key('tuile-adresses'),
-          nombre: adresses,
-          libelle: adresses > 1 ? 'adresses' : 'adresse',
-          image: 'assets/images/annuaire.jpg',
-          icone: Icons.contacts,
-          couleurs: const [Color(0xFF4B4A86), Color(0xFF1D1C38)],
-          onTap: () => onOuvrir(Section.annuaire),
-        ),
+        if (preferences.estVisible(Section.bibliotheque))
+          TuileCompteur(
+            key: const Key('tuile-livres'),
+            nombre: livres,
+            libelle: livres > 1 ? 'livres' : 'livre',
+            image: 'assets/images/bibliotheque.jpg',
+            icone: Icons.menu_book,
+            couleurs: const [Color(0xFF6B4A2B), Color(0xFF2E2016)],
+            onTap: () => onOuvrir(Section.bibliotheque),
+          ),
+        if (preferences.estVisible(Section.cave))
+          TuileCompteur(
+            key: const Key('tuile-bouteilles'),
+            nombre: bouteilles,
+            libelle: bouteilles > 1 ? 'bouteilles' : 'bouteille',
+            image: 'assets/images/cave.jpg',
+            icone: Icons.wine_bar,
+            couleurs: const [Color(0xFF7B1E3A), Color(0xFF2A1218)],
+            onTap: () => onOuvrir(Section.cave),
+          ),
+        if (preferences.estVisible(Section.frigo))
+          TuileCompteur(
+            key: const Key('tuile-aliments'),
+            nombre: aliments,
+            libelle: aliments > 1 ? 'aliments' : 'aliment',
+            image: 'assets/images/frigo.jpg',
+            icone: Icons.kitchen,
+            couleurs: const [Color(0xFF2F6F7E), Color(0xFF143238)],
+            onTap: () => onOuvrir(Section.frigo),
+          ),
+        if (preferences.estVisible(Section.annuaire))
+          TuileCompteur(
+            key: const Key('tuile-adresses'),
+            nombre: adresses,
+            libelle: adresses > 1 ? 'adresses' : 'adresse',
+            image: 'assets/images/annuaire.jpg',
+            icone: Icons.contacts,
+            couleurs: const [Color(0xFF4B4A86), Color(0xFF1D1C38)],
+            onTap: () => onOuvrir(Section.annuaire),
+          ),
       ],
     );
   }

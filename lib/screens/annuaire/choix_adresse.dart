@@ -184,7 +184,10 @@ class _FenetreChoixState extends State<_FenetreChoix> {
                   for (final a in liste)
                     ListTile(
                       key: Key('choix-adresse-${a.id}'),
-                      leading: IconeCarree(iconeTypeAdresse(a.type)),
+                      leading: IconeCarree(
+                        iconeTypeAdresse(a.type),
+                        couleur: couleurTypeAdresse(a.type),
+                      ),
                       title: Text(a.nom),
                       subtitle: Text(a.description ?? a.type.libelle),
                       onTap: () => Navigator.pop(context, a.id),
