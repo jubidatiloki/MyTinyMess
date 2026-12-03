@@ -35,6 +35,14 @@ const _boulanger = Adresse(
 void main() {
   test('genres : catégories trouvées en ligne → genre de la liste', () {
     expect(genresLivre.last, genreAutre);
+    // Ordre alphabétique (accents ignorés), « Autre » en dernier.
+    String simple(String g) =>
+        g.toLowerCase().replaceAll(RegExp('[éèê]'), 'e').replaceAll('ô', 'o');
+    final sansAutre = genresLivre.sublist(0, genresLivre.length - 1);
+    expect(
+      sansAutre,
+      [...sansAutre]..sort((a, b) => simple(a).compareTo(simple(b))),
+    );
     expect(genreDepuis('Juvenile Fiction'), 'Jeunesse');
     expect(genreDepuis('Fiction'), 'Roman');
     expect(genreDepuis('Comics & Graphic Novels'), 'Bande dessinée');

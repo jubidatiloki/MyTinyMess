@@ -85,7 +85,17 @@ class _ListeAlimentsScreenState extends State<ListeAlimentsScreen> {
           for (final c in widget.controller.categories!.elements)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, c.nom),
-              child: Text(c.nom),
+              child: Row(
+                children: [
+                  Icon(
+                    styleCategorie(c.nom).icone,
+                    size: 20,
+                    color: styleCategorie(c.nom).couleur,
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(child: Text(c.nom)),
+                ],
+              ),
             ),
         ],
       ),

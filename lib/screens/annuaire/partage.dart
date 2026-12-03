@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../data/partage_adresse.dart';
+import '../../data/presse_papier.dart';
 import '../../models/adresse.dart';
 import '../repas/actions_repas.dart';
 
@@ -46,12 +46,7 @@ Future<String?> choisirTextePartage(BuildContext context, Adresse a) =>
 
 /// Copie le texte, puis le dit.
 Future<void> copierTexte(BuildContext context, String texte) async {
-  var copie = true;
-  try {
-    await Clipboard.setData(ClipboardData(text: texte));
-  } catch (_) {
-    copie = false;
-  }
+  final copie = await copierDansPressePapier(texte);
   if (context.mounted) {
     await informer(
       context,

@@ -35,6 +35,19 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.18.1', '03/12/2026', [
+    Nouveaute(
+      _c,
+      'Annuaire : la copie d\'une adresse fonctionne aussi dans la version '
+      'web.',
+    ),
+    Nouveaute(_m, 'Bibliothèque : genres triés par ordre alphabétique.'),
+    Nouveaute(
+      _m,
+      'Frigo : icône en couleur des catégories dans la liste déroulante et '
+      'le filtre.',
+    ),
+  ]),
   VersionApp('0.18.0', '03/12/2026', [
     Nouveaute(
       _a,

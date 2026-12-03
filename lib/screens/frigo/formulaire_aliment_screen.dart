@@ -8,6 +8,7 @@ import '../../state/categories_controller.dart';
 import '../../state/frigo_controller.dart';
 import '../../state/lieux_controller.dart';
 import '../../widgets/communs.dart';
+import '../../widgets/icones_aliments.dart';
 import '../../widgets/lieux.dart';
 import '../../widgets/page.dart';
 import 'quantite.dart';
@@ -270,7 +271,20 @@ class _FormulaireAlimentScreenState extends State<FormulaireAlimentScreen> {
                 for (final c
                     in widget.controller.categories?.elements ??
                         const <CategorieAliment>[])
-                  DropdownMenuItem(value: c.nom, child: TexteAjuste(c.nom)),
+                  DropdownMenuItem(
+                    value: c.nom,
+                    child: Row(
+                      children: [
+                        Icon(
+                          styleCategorie(c.nom).icone,
+                          size: 20,
+                          color: styleCategorie(c.nom).couleur,
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(child: TexteAjuste(c.nom)),
+                      ],
+                    ),
+                  ),
               ],
               onChanged: (c) => setState(() => _categorie = c),
             ),

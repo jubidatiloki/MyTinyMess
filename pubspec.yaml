@@ -1,7 +1,7 @@
 name: my_tiny_mess
 description: "Gérer sa bibliothèque et sa cave à vin."
 publish_to: 'none'
-version: 0.18.0+19
+version: 0.18.1+20
 
 environment:
   sdk: ^3.10.4
@@ -22,6 +22,7 @@ dependencies:
   shared_preferences: ^2.5.5
   url_launcher: ^6.3.2
   uuid: ^4.6.0
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:
