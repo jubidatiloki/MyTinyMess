@@ -12,6 +12,7 @@ import '../state/cuisine.dart';
 import '../state/frigo_controller.dart';
 import '../state/lieux_controller.dart';
 import '../state/preferences_controller.dart';
+import '../state/synchro_controller.dart';
 import '../state/types_bouteille_controller.dart';
 import '../widgets/menu_lateral.dart';
 import 'agenda/agenda_screen.dart';
@@ -43,6 +44,7 @@ class RacineScreen extends StatefulWidget {
     required this.annuaire,
     required this.ouvrirLien,
     required this.partager,
+    this.synchro,
     this.rechercheIsbn,
     this.scannerIsbn,
   });
@@ -67,6 +69,9 @@ class RacineScreen extends StatefulWidget {
   final AnnuaireController annuaire;
   final OuvrirLien ouvrirLien;
   final Partager partager;
+
+  /// Compte en ligne et synchronisation.
+  final SynchroController? synchro;
 
   /// Recherche des livres par ISBN et scanner de code-barres.
   final RechercheIsbn? rechercheIsbn;
@@ -156,6 +161,8 @@ class _RacineScreenState extends State<RacineScreen> {
       cave: widget.cave,
       categories: widget.categories,
       frigo: widget.frigo,
+      synchro: widget.synchro,
+      ouvrirLien: widget.ouvrirLien,
       menu: menu,
     ),
     Section.nouveautes => NouveautesScreen(menu: menu),

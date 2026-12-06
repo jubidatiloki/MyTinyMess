@@ -22,6 +22,7 @@ import 'state/frigo_controller.dart';
 import 'state/lieux_controller.dart';
 import 'state/preferences_controller.dart';
 import 'state/recettes_controller.dart';
+import 'state/synchro_controller.dart';
 import 'state/types_bouteille_controller.dart';
 import 'theme.dart';
 
@@ -37,6 +38,7 @@ class MyTinyMessApp extends StatefulWidget {
     this.ouvrirLien = ouvrirLienExterne,
     this.partager = partagerNatif,
     this.liensRecus,
+    this.synchro,
   });
 
   final Depot depot;
@@ -66,6 +68,9 @@ class MyTinyMessApp extends StatefulWidget {
   /// suivants).
   final Stream<Uri>? liensRecus;
 
+  /// Compte en ligne et synchronisation (null : tout reste sur l'appareil).
+  final SynchroController? synchro;
+
   @override
   State<MyTinyMessApp> createState() => _MyTinyMessAppState();
 }
@@ -88,6 +93,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
   final _navigateur = GlobalKey<NavigatorState>();
   late final Future<void> _annuairePret;
   StreamSubscription<Uri>? _ecouteLiens;
+  StreamSubscription<String>? _ecouteSynchro;
 
   /// Liens traités l'un après l'autre.
   Future<void> _reception = Future.value();
@@ -132,6 +138,23 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
     ]).then((_) => _cave.migrerZones());
     _preferences =
         widget.preferences ?? (PreferencesController(depot)..charger());
+    // Liste modifiée sur un autre appareil : on la relit.
+    _ecouteSynchro = widget.synchro?.depot.changements.listen((cle) {
+      final c = <String, Future<void> Function()>{
+        BibliothequeController.cle: _bibliotheque.charger,
+        CaveController.cle: _cave.charger,
+        TypesBouteilleController.cle: _types.charger,
+        FrigoController.cle: _frigo.charger,
+        CategoriesController.cle: _categories.charger,
+        RecettesController.cle: _recettes.charger,
+        CoursesController.cle: _courses.charger,
+        RepasController.cle: _repas.charger,
+        EvenementsController.cle: _evenements.charger,
+        AnnuaireController.cle: _annuaire.charger,
+        LieuxController.cle: _lieux.charger,
+      }[cle];
+      c?.call();
+    });
     _ecouteLiens = widget.liensRecus?.listen(
       (lien) => _reception = _reception.then((_) => _recevoir(lien)),
       onError: (_) {},
@@ -160,6 +183,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
   @override
   void dispose() {
     _ecouteLiens?.cancel();
+    _ecouteSynchro?.cancel();
     for (final c in [
       _lieux,
       _bibliotheque,
@@ -207,6 +231,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
           annuaire: _annuaire,
           ouvrirLien: widget.ouvrirLien,
           partager: widget.partager,
+          synchro: widget.synchro,
           rechercheIsbn: widget.rechercheIsbn ?? _rechercheIsbn,
           scannerIsbn:
               widget.scannerIsbn ??

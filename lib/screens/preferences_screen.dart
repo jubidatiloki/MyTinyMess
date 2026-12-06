@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../data/liens.dart';
 import '../models/section.dart';
 import '../state/categories_controller.dart';
 import '../state/cave_controller.dart';
 import '../state/frigo_controller.dart';
 import '../state/preferences_controller.dart';
+import '../state/synchro_controller.dart';
 import '../state/types_bouteille_controller.dart';
 import '../theme.dart';
 import '../widgets/menu_lateral.dart';
 import '../widgets/page.dart';
 import 'cave/types_bouteille_screen.dart';
+import 'compte_screen.dart';
 import 'frigo/categories_screen.dart';
 
 class PreferencesScreen extends StatelessWidget {
@@ -20,6 +23,8 @@ class PreferencesScreen extends StatelessWidget {
     required this.cave,
     required this.categories,
     required this.frigo,
+    this.synchro,
+    this.ouvrirLien,
     this.menu,
   });
 
@@ -28,6 +33,8 @@ class PreferencesScreen extends StatelessWidget {
   final CaveController cave;
   final CategoriesController categories;
   final FrigoController frigo;
+  final SynchroController? synchro;
+  final OuvrirLien? ouvrirLien;
   final Widget? menu;
 
   @override
@@ -37,10 +44,37 @@ class PreferencesScreen extends StatelessWidget {
       sousTitre: 'Apparence et navigation',
       menu: menu,
       corps: ListenableBuilder(
-        listenable: Listenable.merge([controller, types, categories]),
+        listenable: Listenable.merge([controller, types, categories, ?synchro]),
         builder: (context, _) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           children: [
+            if (synchro != null) ...[
+              const TitreSection('Compte'),
+              CarteGroupe(
+                enfants: [
+                  ListTile(
+                    key: const Key('pref-compte'),
+                    leading: const IconeCarree(Icons.cloud_sync_outlined),
+                    title: const Text('Compte et synchronisation'),
+                    subtitle: Text(
+                      synchro!.utilisateur == null
+                          ? 'Retrouver vos données sur tous vos appareils'
+                          : synchro!.etat.libelle,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => CompteScreen(
+                          synchro: synchro!,
+                          ouvrirLien: ouvrirLien,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const TitreSection('Thème'),
             Card(
               child: Padding(

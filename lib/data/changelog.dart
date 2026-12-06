@@ -35,6 +35,22 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.19.0', '06/12/2026', [
+    Nouveaute(
+      _a,
+      'Compte et synchronisation (Préférences) : connectez-vous avec Google ou '
+      'une adresse e-mail pour retrouver vos données sur tous vos appareils.',
+    ),
+    Nouveaute(
+      _a,
+      'Les modifications faites sur un appareil apparaissent sur les autres '
+      'en quelques secondes ; sans réseau, tout continue de marcher.',
+    ),
+    Nouveaute(
+      _a,
+      'Suppression du compte et des données en ligne depuis l\'application.',
+    ),
+  ]),
   VersionApp('0.18.1', '03/12/2026', [
     Nouveaute(
       _c,

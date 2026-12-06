@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Règles de sécurité Firestore — My Tiny Mess.
+//
+// espaces/{espace}/{collection}/{id} : les données d'un espace (livres,
+// bouteilles, aliments, recettes, agenda, annuaire…), un document par
+// élément. Étape 1 : chaque compte a son espace personnel, dont
+// l'identifiant est celui du compte (uid) ; personne d'autre n'y a accès.
+// Étape 2 (foyer partagé) : ces règles seront élargies aux membres du foyer.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function proprietaire(espace) {
+      return request.auth != null && request.auth.uid == espace;
+    }
+
+    match /espaces/{espace} {
+      allow read, write: if proprietaire(espace);
+
+      match /{collection}/{id} {
+        allow read, delete: if proprietaire(espace);
+        // Au plus 100 champs par élément (protection contre les abus).
+        allow create, update: if proprietaire(espace)
+          && request.resource.data.size() <= 100;
+      }
+    }
+
+    // Tout le reste est fermé.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

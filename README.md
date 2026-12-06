@@ -8,6 +8,7 @@ Gérer sa **bibliothèque**, sa **cave**, son **frigo**, ses **repas**, son **ag
 - **Nouveautés** : les évolutions de chaque version, dans le menu.
 - **Agenda** : rendez-vous, activités, choses à faire à cocher et repas, avec filtres.
 - **Préférences** : rubriques du menu à afficher ou cacher.
+- **Compte et synchronisation** (Android et web) : connexion Google ou e-mail, données retrouvées sur tous ses appareils (Firebase, en Europe). Sans compte, tout reste sur l'appareil.
 - **Repas & recettes** : propositions selon le contenu du frigo, par style (gourmand, light, rapide, végétarien, économique), avec les ingrédients manquants ; apéritifs et boissons ; carnet de 72 recettes avec conseils, vos propres recettes, et recherche de recettes en ligne (en anglais).
 - **Agenda** : vue semaine ou calendrier du mois, avec événements (rendez-vous, invités…) et repas du midi et du soir ; les ingrédients manquants de la semaine partent dans la liste de courses.
 - **Liste de courses** : articles ajoutés à la main, depuis le frigo ou depuis une recette ; une fois achetés, ils se rangent dans le frigo en un geste.

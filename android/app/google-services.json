@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "350158492827",
+    "project_id": "my-tiny-mess-app",
+    "storage_bucket": "my-tiny-mess-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:350158492827:android:c1f7829cd158792e3e223e",
+        "android_client_info": {
+          "package_name": "fr.mytinymess.my_tiny_mess"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBPoQBysOrq72wEtr9hVYEjR4qy5tAFYdg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
