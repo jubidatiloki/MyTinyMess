@@ -35,6 +35,13 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.19.1', '06/12/2026', [
+    Nouveaute(
+      _c,
+      'Android : l\'application se construit avec la synchronisation '
+      '(réglage technique).',
+    ),
+  ]),
   VersionApp('0.19.0', '06/12/2026', [
     Nouveaute(
       _a,
