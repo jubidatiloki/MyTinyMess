@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../models/dates_annuelles.dart';
+
 /// 12/11/2026
 String formaterDate(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/'
@@ -113,6 +115,18 @@ const _mois = [
 /// « lundi 17 novembre »
 String jourEnLettres(DateTime d) =>
     '${_jours[d.weekday - 1]} ${d.day} ${_mois[d.month - 1]}';
+
+/// « 12 mars 1985 (41 ans) », « 12 mars » sans année de naissance.
+String anniversaireEnLettres(Anniversaire a, {DateTime? aujourdhui}) {
+  final j = aujourdhui ?? DateTime.now();
+  final passe = !a.en(j.year).isAfter(DateTime(j.year, j.month, j.day));
+  final age = a.ageEn(passe ? j.year : j.year - 1);
+  return [
+    '${a.jour == 1 ? '1er' : a.jour} ${_mois[a.mois - 1]}',
+    if (a.annee != null) ' ${a.annee}',
+    if (age != null) ' ($age an${age > 1 ? 's' : ''})',
+  ].join();
+}
 
 /// « 17 nov. » (court)
 String jourCourt(DateTime d) =>

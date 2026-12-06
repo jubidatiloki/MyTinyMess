@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../models/agenda.dart';
+import '../../models/dates_annuelles.dart';
+import '../../state/annuaire_controller.dart';
 import '../../state/cuisine.dart';
 import '../../theme.dart';
 import '../../widgets/communs.dart';
+import 'agenda_screen.dart';
 
 /// Couleur des repas dans le calendrier (les événements sont en vert).
 const couleurRepas = Color(0xFFE5A23A);
@@ -18,9 +21,13 @@ class Calendrier extends StatelessWidget {
     required this.choisi,
     required this.onChoisir,
     this.filtre = FiltreAgenda.tout,
+    this.annuaire,
+    this.joursFeries = true,
   });
 
   final Cuisine cuisine;
+  final AnnuaireController? annuaire;
+  final bool joursFeries;
 
   /// N'importe quel jour du mois affiché.
   final DateTime mois;
@@ -75,6 +82,10 @@ class Calendrier extends StatelessWidget {
                             .du(j)
                             .where(filtre.garde)
                             .toList(),
+                        anniversaires: filtre.gardeAnniversaires
+                            ? anniversairesDu(annuaire, j).length
+                            : 0,
+                        ferie: joursFeries ? jourFerie(j) : null,
                         repas: filtre.montreRepas
                             ? cuisine.repas.entre(j, 1).length
                             : 0,
@@ -98,6 +109,8 @@ class _Case extends StatelessWidget {
     required this.evenements,
     required this.repas,
     required this.onTap,
+    this.anniversaires = 0,
+    this.ferie,
   });
 
   final DateTime jour;
@@ -106,6 +119,10 @@ class _Case extends StatelessWidget {
   final List<Evenement> evenements;
   final int repas;
   final VoidCallback onTap;
+  final int anniversaires;
+
+  /// Nom du jour férié, ou null.
+  final String? ferie;
 
   @override
   Widget build(BuildContext context) {
@@ -143,13 +160,20 @@ class _Case extends StatelessWidget {
                       '${jour.day}',
                       style: TextStyle(
                         fontSize: 13,
-                        color: horsMois ? p.texteSecondaire : null,
-                        fontWeight: aujourdhui ? FontWeight.w700 : null,
+                        color: horsMois
+                            ? p.texteSecondaire
+                            : ferie != null
+                            ? couleurFerie
+                            : null,
+                        fontWeight: aujourdhui || ferie != null
+                            ? FontWeight.w700
+                            : null,
                       ),
                     ),
-                    if (c.maxWidth >= 72 && evenements.isNotEmpty)
+                    if (c.maxWidth >= 72 &&
+                        (ferie != null || evenements.isNotEmpty))
                       Text(
-                        evenements.first.titre,
+                        ferie ?? evenements.first.titre,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 10, color: p.accentDoux),
@@ -158,6 +182,7 @@ class _Case extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (evenements.isNotEmpty) point(vertOdv),
+                        if (anniversaires > 0) point(couleurAnniversaire),
                         if (repas > 0) point(couleurRepas),
                         const SizedBox(height: 6),
                       ],

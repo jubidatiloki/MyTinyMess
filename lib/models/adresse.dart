@@ -1,3 +1,5 @@
+import 'dates_annuelles.dart';
+
 /// Sorte de bonne adresse.
 enum TypeAdresse {
   personne('Personne', 'Personnes'),
@@ -32,6 +34,7 @@ class Adresse {
     this.avis = '',
     this.etiquettes = const [],
     this.favori = false,
+    this.anniversaire,
   });
 
   final String id;
@@ -59,6 +62,9 @@ class Adresse {
   /// Mots libres pour regrouper (« Lyon », « cadeaux », « enfants »…).
   final List<String> etiquettes;
   final bool favori;
+
+  /// Anniversaire d'une personne (affiché dans l'agenda chaque année).
+  final Anniversaire? anniversaire;
 
   Uri? get lienSite => lienWeb(site);
 
@@ -134,6 +140,7 @@ class Adresse {
     avis: avis,
     etiquettes: etiquettes,
     favori: f,
+    anniversaire: anniversaire,
   );
 
   Map<String, dynamic> toJson() => {
@@ -150,6 +157,7 @@ class Adresse {
     'avis': avis,
     'etiquettes': etiquettes,
     'favori': favori,
+    if (anniversaire != null) 'anniversaire': anniversaire.toString(),
   };
 
   factory Adresse.fromJson(Map<String, dynamic> json) => Adresse(
@@ -169,5 +177,6 @@ class Adresse {
     avis: json['avis'] as String? ?? '',
     etiquettes: [...?(json['etiquettes'] as List?)?.cast<String>()],
     favori: json['favori'] as bool? ?? false,
+    anniversaire: Anniversaire.lire(json['anniversaire'] as String?),
   );
 }

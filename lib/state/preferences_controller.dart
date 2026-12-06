@@ -25,6 +25,7 @@ class PreferencesController extends ChangeNotifier {
   bool _menuFixe = true;
   bool _agendaCalendrier = false;
   bool _epuisesVisibles = true;
+  bool _joursFeries = true;
   Set<String> _replies = {};
   Set<String> _rubriquesCachees = {};
 
@@ -62,6 +63,9 @@ class PreferencesController extends ChangeNotifier {
   /// Aliments épuisés affichés dans la liste du frigo.
   bool get epuisesVisibles => _epuisesVisibles;
 
+  /// Jours fériés affichés dans l'agenda.
+  bool get joursFeries => _joursFeries;
+
   /// Groupes d'emplacements repliés sur la vue d'ensemble : nom du type
   /// (« cave ») ou identifiant d'un emplacement.
   Set<String> get replies => Set.unmodifiable(_replies);
@@ -81,6 +85,7 @@ class PreferencesController extends ChangeNotifier {
       _menuFixe = p['menuFixe'] as bool? ?? true;
       _agendaCalendrier = p['agendaCalendrier'] as bool? ?? false;
       _epuisesVisibles = p['epuisesVisibles'] as bool? ?? true;
+      _joursFeries = p['joursFeries'] as bool? ?? true;
       _rubriquesCachees = {
         ...?(p['rubriquesCachees'] as List?)?.cast<String>(),
       };
@@ -106,6 +111,11 @@ class PreferencesController extends ChangeNotifier {
 
   Future<void> changerAgendaCalendrier(bool calendrier) async {
     _agendaCalendrier = calendrier;
+    await _sauver();
+  }
+
+  Future<void> changerJoursFeries(bool visibles) async {
+    _joursFeries = visibles;
     await _sauver();
   }
 
@@ -135,6 +145,7 @@ class PreferencesController extends ChangeNotifier {
         'menuFixe': _menuFixe,
         'agendaCalendrier': _agendaCalendrier,
         'epuisesVisibles': _epuisesVisibles,
+        'joursFeries': _joursFeries,
         'rubriquesCachees': _rubriquesCachees.toList(),
         'replies': _replies.toList(),
       },

@@ -35,6 +35,21 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.20.0', '06/12/2026', [
+    Nouveaute(
+      _a,
+      'Annuaire : anniversaire d\'une personne (12/03 ou 12/03/1985), '
+      'affiché chaque année dans l\'agenda avec son âge.',
+    ),
+    Nouveaute(
+      _a,
+      'Agenda : jours fériés de France (désactivables dans les préférences).',
+    ),
+    Nouveaute(
+      _c,
+      'Compte : le lien « Confidentialité » s\'ouvre bien sur Android.',
+    ),
+  ]),
   VersionApp('0.19.1', '06/12/2026', [
     Nouveaute(
       _c,

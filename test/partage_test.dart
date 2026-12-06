@@ -85,7 +85,7 @@ void main() {
       'android/app/src/main/AndroidManifest.xml',
     ).readAsStringSync();
     expect(manifeste, contains('android:host="$hoteLien"'));
-    expect(manifeste, contains('android:pathPrefix="$cheminLien"'));
+    expect(manifeste, contains('android:path="$cheminLien"'));
     final page = File('site${cheminLien}index.html').readAsStringSync();
     for (final t in TypeAdresse.values) {
       expect(page, contains('${t.name}: \'${t.libelle}\''));

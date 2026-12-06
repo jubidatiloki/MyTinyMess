@@ -87,6 +87,13 @@ class AdresseDetailScreen extends StatelessWidget {
             a.lieu!,
             a.lienCarte,
           ),
+        if (a.anniversaire != null)
+          _ligne(
+            context,
+            Icons.cake_outlined,
+            'Anniversaire',
+            anniversaireEnLettres(a.anniversaire!),
+          ),
         if (a.quand != null)
           _ligne(context, Icons.schedule, 'Horaires ou dates', a.quand!),
         if (a.recommandePar != null)

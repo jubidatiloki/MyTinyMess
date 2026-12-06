@@ -138,6 +138,19 @@ class PreferencesScreen extends StatelessWidget {
                 ),
               ],
             ),
+            const TitreSection('Agenda'),
+            CarteGroupe(
+              enfants: [
+                SwitchListTile(
+                  key: const Key('pref-jours-feries'),
+                  secondary: const IconeCarree(Icons.flag_outlined),
+                  title: const Text('Jours fériés'),
+                  subtitle: const Text('Affichés dans l\'agenda (France)'),
+                  value: controller.joursFeries,
+                  onChanged: controller.changerJoursFeries,
+                ),
+              ],
+            ),
             const TitreSection('Navigation'),
             CarteGroupe(
               enfants: [

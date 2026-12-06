@@ -39,7 +39,7 @@
                 <data
                     android:scheme="https"
                     android:host="jubidatiloki.github.io"
-                    android:pathPrefix="/mytinymess/"/>
+                    android:path="/mytinymess/"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

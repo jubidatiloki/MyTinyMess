@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../models/adresse.dart';
+import '../../models/dates_annuelles.dart';
 import '../../state/annuaire_controller.dart';
 import '../../widgets/communs.dart';
 import '../../widgets/page.dart';
@@ -40,6 +41,9 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
   late final _quand = TextEditingController(text: _a?.quand);
   late final _recommandePar = TextEditingController(text: _a?.recommandePar);
   late final _avis = TextEditingController(text: _a?.avis);
+  late final _anniversaire = TextEditingController(
+    text: _a?.anniversaire?.toString(),
+  );
   late final _etiquettes = TextEditingController(
     text: _a?.etiquettes.join(', '),
   );
@@ -57,6 +61,7 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
       _recommandePar,
       _avis,
       _etiquettes,
+      _anniversaire,
     ]) {
       c.dispose();
     }
@@ -82,6 +87,9 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
         avis: _avis.text.trim(),
         etiquettes: Adresse.lireEtiquettes(_etiquettes.text),
         favori: _favori,
+        anniversaire: _type == TypeAdresse.personne
+            ? Anniversaire.lire(_anniversaire.text)
+            : null,
       ),
     );
     if (mounted) {
@@ -168,6 +176,18 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
                 onChanged: (t) => setState(() => _type = t ?? _type),
               ),
             ),
+            if (_type == TypeAdresse.personne)
+              _champ(
+                'anniversaire',
+                _anniversaire,
+                'Anniversaire',
+                indice: '12/03 ou 12/03/1985 (affiché dans l\'agenda)',
+                icone: Icons.cake_outlined,
+                clavier: TextInputType.datetime,
+                verifier: (v) => v.isEmpty || Anniversaire.lire(v) != null
+                    ? null
+                    : 'Date non valable (jour/mois ou jour/mois/année)',
+              ),
             _champ(
               'description',
               _description,

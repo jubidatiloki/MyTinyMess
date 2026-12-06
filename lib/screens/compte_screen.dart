@@ -131,7 +131,17 @@ class _CompteScreenState extends State<CompteScreen> {
               TextButton.icon(
                 icon: const Icon(Icons.privacy_tip_outlined),
                 label: const Text('Confidentialité : ce qui est enregistré'),
-                onPressed: () => widget.ouvrirLien!(lienConfidentialite),
+                key: const Key('lien-confidentialite'),
+                onPressed: () async {
+                  if (!await widget.ouvrirLien!(lienConfidentialite) &&
+                      context.mounted) {
+                    await informer(
+                      context,
+                      'Impossible d\'ouvrir la page. Adresse : '
+                      '$lienConfidentialite',
+                    );
+                  }
+                },
               ),
           ],
         );

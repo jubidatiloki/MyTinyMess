@@ -16,6 +16,7 @@ import '../state/synchro_controller.dart';
 import '../state/types_bouteille_controller.dart';
 import '../widgets/menu_lateral.dart';
 import 'agenda/agenda_screen.dart';
+import 'annuaire/adresse_detail_screen.dart';
 import 'annuaire/annuaire_screen.dart';
 import 'bibliotheque/liste_livres_screen.dart';
 import 'bibliotheque/scanner_isbn_screen.dart';
@@ -135,6 +136,18 @@ class _RacineScreenState extends State<RacineScreen> {
     Section.agenda => AgendaScreen(
       cuisine: widget.cuisine,
       preferences: widget.preferences,
+      annuaire: widget.annuaire,
+      ouvrirAdresse: (context, a) => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => AdresseDetailScreen(
+            annuaire: widget.annuaire,
+            id: a.id,
+            ouvrirLien: widget.ouvrirLien,
+            partager: widget.partager,
+          ),
+        ),
+      ),
       menu: menu,
     ),
     Section.annuaire => AnnuaireScreen(

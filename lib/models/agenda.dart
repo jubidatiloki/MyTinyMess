@@ -39,6 +39,9 @@ enum FiltreAgenda {
   bool get montreRepas => this == tout || this == repas;
 
   bool garde(Evenement e) => this == tout || e.type == type;
+
+  /// Anniversaires de l'annuaire montrés (avec « Tout » et « Événements »).
+  bool get gardeAnniversaires => this == tout || this == evenements;
 }
 
 /// Élément de l'agenda : rendez-vous, activité, chose à faire, événement.

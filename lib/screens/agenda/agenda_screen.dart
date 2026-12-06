@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../models/adresse.dart';
 import '../../models/agenda.dart';
+import '../../models/dates_annuelles.dart';
 import '../../models/recette.dart';
+import '../../state/annuaire_controller.dart';
 import '../../state/cuisine.dart';
 import '../../state/preferences_controller.dart';
 import '../../theme.dart';
@@ -21,6 +24,17 @@ IconData iconeTypeEvenement(TypeEvenement t) => switch (t) {
   TypeEvenement.evenement => Icons.celebration_outlined,
 };
 
+/// Couleur des anniversaires et des jours fériés.
+const couleurAnniversaire = Color(0xFFE0708A);
+const couleurFerie = Color(0xFFD9534F);
+
+/// Personnes de l'annuaire dont c'est l'anniversaire ce jour-là.
+List<Adresse> anniversairesDu(AnnuaireController? annuaire, DateTime jour) => [
+  for (final a in annuaire?.elements ?? const <Adresse>[])
+    if (a.anniversaire != null && a.anniversaire!.en(jour.year) == jourDe(jour))
+      a,
+];
+
 Color couleurTypeEvenement(TypeEvenement t) => switch (t) {
   TypeEvenement.rendezVous => const Color(0xFF5B9BE0),
   TypeEvenement.activite => const Color(0xFF4FB286),
@@ -35,10 +49,16 @@ class AgendaScreen extends StatefulWidget {
     super.key,
     required this.cuisine,
     required this.preferences,
+    this.annuaire,
+    this.ouvrirAdresse,
     this.menu,
   });
 
   final Cuisine cuisine;
+
+  /// Anniversaires des personnes de l'annuaire.
+  final AnnuaireController? annuaire;
+  final void Function(BuildContext context, Adresse adresse)? ouvrirAdresse;
 
   /// Mémorise la vue choisie (semaine ou calendrier).
   final PreferencesController preferences;
@@ -140,7 +160,11 @@ class _AgendaScreenState extends State<AgendaScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([widget.preferences, _c.tout]),
+      listenable: Listenable.merge([
+        widget.preferences,
+        _c.tout,
+        ?widget.annuaire,
+      ]),
       builder: (context, _) => _page(context),
     );
   }
@@ -250,6 +274,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
               mois: _jour,
               choisi: _jour,
               filtre: _filtre,
+              annuaire: widget.annuaire,
+              joursFeries: widget.preferences.joursFeries,
               onChoisir: (j) => setState(() => _jour = j),
             ),
             const SizedBox(height: 12),
@@ -257,6 +283,9 @@ class _AgendaScreenState extends State<AgendaScreen> {
               cuisine: _c,
               jour: _jour,
               filtre: _filtre,
+              annuaire: widget.annuaire,
+              ouvrirAdresse: widget.ouvrirAdresse,
+              joursFeries: widget.preferences.joursFeries,
               onChoisirRepas: _choisirRepas,
             ),
           ] else
@@ -265,6 +294,9 @@ class _AgendaScreenState extends State<AgendaScreen> {
                 cuisine: _c,
                 jour: plusJours(_lundi, i),
                 filtre: _filtre,
+                annuaire: widget.annuaire,
+                ouvrirAdresse: widget.ouvrirAdresse,
+                joursFeries: widget.preferences.joursFeries,
                 onChoisirRepas: _choisirRepas,
               ),
         ],
@@ -279,11 +311,17 @@ class _Jour extends StatelessWidget {
     required this.jour,
     required this.onChoisirRepas,
     this.filtre = FiltreAgenda.tout,
+    this.annuaire,
+    this.ouvrirAdresse,
+    this.joursFeries = true,
   });
 
   final Cuisine cuisine;
   final DateTime jour;
   final FiltreAgenda filtre;
+  final AnnuaireController? annuaire;
+  final void Function(BuildContext context, Adresse adresse)? ouvrirAdresse;
+  final bool joursFeries;
   final Future<void> Function(DateTime, MomentRepas) onChoisirRepas;
 
   @override
@@ -292,6 +330,10 @@ class _Jour extends StatelessWidget {
     final aujourdhui = jourDe(DateTime.now()) == jourDe(jour);
     final evenements = cuisine.evenements.du(jour).where(filtre.garde);
     final titre = jourEnLettres(jour);
+    final ferie = joursFeries ? jourFerie(jour) : null;
+    final anniversaires = filtre.gardeAnniversaires
+        ? anniversairesDu(annuaire, jour)
+        : const <Adresse>[];
     return Padding(
       key: Key('jour-${jour.year}-${jour.month}-${jour.day}'),
       padding: const EdgeInsets.only(bottom: 12),
@@ -312,13 +354,41 @@ class _Jour extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        '${titre[0].toUpperCase()}${titre.substring(1)}'
-                        '${aujourdhui ? ' · aujourd\'hui' : ''}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: aujourdhui ? p.accentDoux : null,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${titre[0].toUpperCase()}${titre.substring(1)}'
+                            '${aujourdhui ? ' · aujourd\'hui' : ''}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: aujourdhui ? p.accentDoux : null,
+                            ),
+                          ),
+                          if (ferie != null)
+                            Row(
+                              key: Key(
+                                'ferie-${jour.year}-${jour.month}-${jour.day}',
+                              ),
+                              children: [
+                                const Icon(
+                                  Icons.flag_outlined,
+                                  size: 16,
+                                  color: couleurFerie,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    'Férié : $ferie',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: couleurFerie,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
                       ),
                     ),
                     IconButton(
@@ -334,6 +404,24 @@ class _Jour extends StatelessWidget {
                   ],
                 ),
               ),
+              for (final a in anniversaires)
+                ListTile(
+                  key: Key('anniversaire-${a.id}'),
+                  dense: true,
+                  leading: const Icon(
+                    Icons.cake_outlined,
+                    color: couleurAnniversaire,
+                  ),
+                  title: Text('Anniversaire de ${a.nom}'),
+                  subtitle: Text(switch (a.anniversaire!.ageEn(jour.year)) {
+                    null => 'Anniversaire',
+                    final age => 'Anniversaire · $age an${age > 1 ? 's' : ''}',
+                  }),
+                  trailing: const Text('Journée'),
+                  onTap: ouvrirAdresse == null
+                      ? null
+                      : () => ouvrirAdresse!(context, a),
+                ),
               for (final e in evenements)
                 ListTile(
                   key: Key('evenement-${e.id}'),
