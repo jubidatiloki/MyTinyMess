@@ -276,3 +276,26 @@ class ArticleCourses {
     origine: json['origine'] as String?,
   );
 }
+
+/// Produit acheté régulièrement (lait, pain…) : ajouté aux courses en un
+/// geste.
+class ProduitHabituel {
+  const ProduitHabituel({required this.id, required this.nom, this.quantite});
+
+  final String id;
+  final String nom;
+  final String? quantite;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'nom': nom,
+    'quantite': ?quantite,
+  };
+
+  factory ProduitHabituel.fromJson(Map<String, dynamic> json) =>
+      ProduitHabituel(
+        id: json['id'] as String,
+        nom: json['nom'] as String? ?? '',
+        quantite: json['quantite'] as String?,
+      );
+}

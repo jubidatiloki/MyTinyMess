@@ -14,6 +14,7 @@ import '../../widgets/page.dart';
 import '../frigo/quantite.dart';
 import 'formulaire_bouteille_screen.dart';
 import 'types_bouteille_screen.dart';
+import 'vins_bus_screen.dart';
 
 class ListeBouteillesScreen extends StatefulWidget {
   const ListeBouteillesScreen({
@@ -114,6 +115,17 @@ class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
       ),
       menu: widget.menu,
       actions: [
+        IconButton(
+          key: const Key('vins-bus'),
+          tooltip: 'Vins bus et dégustations',
+          icon: const Icon(Icons.history_edu_outlined),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => VinsBusScreen(cave: widget.controller),
+            ),
+          ),
+        ),
         IconButton(
           tooltip: 'Types de bouteille',
           icon: const Icon(Icons.category_outlined),

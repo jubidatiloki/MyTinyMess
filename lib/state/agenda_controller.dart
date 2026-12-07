@@ -88,6 +88,39 @@ class RepasController extends CollectionController<RepasPrevu> {
     );
   }
 
+  /// Repas libres (ni recette ni texte) de ces jours, midi et soir.
+  List<(DateTime, MomentRepas)> libres(Iterable<DateTime> jours) => [
+    for (final j in jours)
+      for (final m in MomentRepas.values)
+        if (du(j, m) == null) (jourDe(j), m),
+  ];
+
+  /// Remplit les repas libres de ces jours avec les [candidats], dans
+  /// l'ordre et sans en prévoir deux fois la même (ni une recette déjà
+  /// prévue ces jours-là). Renvoie le nombre de repas prévus.
+  Future<int> proposerMenu(
+    Iterable<DateTime> jours,
+    Iterable<Recette> candidats,
+  ) async {
+    final dejaPrevues = {
+      for (final j in jours)
+        for (final m in MomentRepas.values) ?du(j, m)?.recetteId,
+    };
+    final restants = [
+      for (final r in candidats)
+        if (dejaPrevues.add(r.id)) r,
+    ];
+    var n = 0;
+    for (final (jour, moment) in libres(jours)) {
+      if (n >= restants.length) {
+        break;
+      }
+      await prevoir(jour, moment, recette: restants[n]);
+      n++;
+    }
+    return n;
+  }
+
   /// Repas prévus du jour [debut] (inclus) à [debut] + [jours] (exclu).
   List<RepasPrevu> entre(DateTime debut, int jours) {
     final d = jourDe(debut);
@@ -193,5 +226,76 @@ class CoursesController extends CollectionController<ArticleCourses> {
       await supprimer(article.id);
     }
     return achetes.length;
+  }
+}
+
+/// Produits habituels (clé `habituels`).
+class HabituelsController extends CollectionController<ProduitHabituel> {
+  HabituelsController(Depot depot) : super(depot, cle);
+
+  static const cle = 'habituels';
+
+  @override
+  ProduitHabituel depuisJson(Map<String, dynamic> json) =>
+      ProduitHabituel.fromJson(json);
+  @override
+  Map<String, dynamic> versJson(ProduitHabituel element) => element.toJson();
+  @override
+  String idDe(ProduitHabituel element) => element.id;
+
+  /// Par ordre alphabétique.
+  List<ProduitHabituel> get tries =>
+      [...elements]
+        ..sort((a, b) => normaliser(a.nom).compareTo(normaliser(b.nom)));
+
+  bool connu(String nom) =>
+      elements.any((p) => normaliser(p.nom.trim()) == normaliser(nom.trim()));
+
+  /// Ajoute un produit ; renvoie false s'il est déjà connu.
+  Future<bool> ajouter(String nom, {String? quantite}) async {
+    if (nom.trim().isEmpty || connu(nom)) {
+      return false;
+    }
+    await enregistrer(
+      ProduitHabituel(
+        id: const Uuid().v4(),
+        nom: nom.trim(),
+        quantite: quantite,
+      ),
+    );
+    return true;
+  }
+
+  /// Ni dans la liste de courses, ni en stock dans le frigo.
+  List<ProduitHabituel> manquants(
+    CoursesController courses,
+    FrigoController frigo,
+  ) => [
+    for (final p in tries)
+      if (!courses.contient(p.nom) && !enStock(p, frigo)) p,
+  ];
+
+  static bool enStock(ProduitHabituel p, FrigoController frigo) =>
+      frigo.elements.any(
+        (a) =>
+            a.enStock && normaliser(a.nom.trim()) == normaliser(p.nom.trim()),
+      );
+
+  /// Ajoute aux courses les produits manquants ; renvoie leur nombre.
+  Future<int> ajouterManquants(
+    CoursesController courses,
+    FrigoController frigo,
+  ) async {
+    var n = 0;
+    for (final p in manquants(courses, frigo)) {
+      if (await courses.ajouter(
+        p.nom,
+        quantite: p.quantite,
+        origine: 'Habituel',
+      )) {
+        n++;
+      }
+    }
+    return n;
   }
 }

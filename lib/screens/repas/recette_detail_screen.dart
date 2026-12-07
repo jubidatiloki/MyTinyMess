@@ -80,6 +80,7 @@ class _RecetteDetailScreenState extends State<RecetteDetailScreen> {
             if (a.enStock) a.nom,
         ];
         final s = cuisine.recettes.analyser(r, noms);
+        final vins = cuisine.cave?.accordsPour(r) ?? const [];
         final suivi = cuisine.recettes.suivi(recette.id);
         final personnes = _personnes ?? r.personnes;
         final facteur = r.personnes == null || personnes == null
@@ -254,6 +255,27 @@ class _RecetteDetailScreenState extends State<RecetteDetailScreen> {
                     ),
                 ],
               ),
+              if (vins.isNotEmpty) ...[
+                const TitreSection('Quel vin ?'),
+                CarteGroupe(
+                  enfants: [
+                    for (final b in vins)
+                      ListTile(
+                        key: Key('accord-${b.id}'),
+                        leading: const Icon(Icons.wine_bar),
+                        title: Text(
+                          [
+                            b.nom,
+                            if (b.millesime != null) '${b.millesime}',
+                          ].join(' '),
+                        ),
+                        subtitle: Text(
+                          '${b.quantite} en cave · avec ${b.accords}',
+                        ),
+                      ),
+                  ],
+                ),
+              ],
               if (etapes.isNotEmpty) ...[
                 const TitreSection('Préparation'),
                 Card(

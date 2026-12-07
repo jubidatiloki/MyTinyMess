@@ -1,6 +1,7 @@
 import '../data/depot.dart';
 import '../models/bouteille.dart';
 import '../models/lieu.dart';
+import '../models/recette.dart';
 import 'collection_controller.dart';
 import 'lieux_controller.dart';
 
@@ -28,6 +29,41 @@ class CaveController extends CollectionController<Bouteille> {
     final annee = (aujourdhui ?? DateTime.now()).year;
     return elements.where((b) => b.aBoireVite(annee)).toList()
       ..sort((a, b) => a.aBoireAvant!.compareTo(b.aBoireAvant!));
+  }
+
+  /// Bouteilles bues (ou sorties) : la plus récente d'abord.
+  List<VinBu> get vinsBus => [
+    for (final b in elements)
+      for (var i = 0; i < b.mouvements.length; i++)
+        if (b.mouvements[i].estSortie)
+          VinBu(bouteille: b, index: i, mouvement: b.mouvements[i]),
+  ]..sort((a, b) => b.mouvement.date.compareTo(a.mouvement.date));
+
+  /// Note et commentaire de dégustation d'une bouteille bue.
+  Future<void> noterDegustation(
+    String id,
+    int index, {
+    int? note,
+    String? commentaire,
+  }) => _modifier(
+    id,
+    (b) => b.avecDegustation(index, note: note, commentaire: commentaire),
+  );
+
+  /// Vins en stock qui vont avec cette recette : un mot de leurs accords
+  /// se retrouve dans son nom, ses ingrédients ou ses styles.
+  List<Bouteille> accordsPour(Recette r) {
+    final cible = singulier(
+      [
+        r.nom,
+        for (final i in r.ingredients) i.nom,
+        for (final s in r.styles) s.libelle,
+      ].join(' '),
+    );
+    return elements
+        .where((b) => b.enStock && b.motsAccords.any(cible.contains))
+        .toList()
+      ..sort((a, b) => normaliser(a.nom).compareTo(normaliser(b.nom)));
   }
 
   /// Nombre de bouteilles de ce type (pour l'écran des types).
@@ -138,4 +174,17 @@ class CaveController extends CollectionController<Bouteille> {
     });
     return resultat;
   }
+}
+
+/// Une bouteille bue : le vin et le mouvement de sortie (n° [index]).
+class VinBu {
+  const VinBu({
+    required this.bouteille,
+    required this.index,
+    required this.mouvement,
+  });
+
+  final Bouteille bouteille;
+  final int index;
+  final Mouvement mouvement;
 }

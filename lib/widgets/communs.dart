@@ -176,3 +176,9 @@ DateTime plusJours(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
 
 /// « novembre 2026 »
 String moisEnLettres(DateTime d) => '${_mois[d.month - 1]} ${d.year}';
+
+/// « ★★★☆☆ » pour une note de 1 à 5.
+String etoiles(int note) {
+  final n = note.clamp(0, 5);
+  return '${'★' * n}${'☆' * (5 - n)}';
+}

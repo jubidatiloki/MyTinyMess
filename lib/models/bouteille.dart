@@ -1,3 +1,17 @@
+import '../state/collection_controller.dart';
+
+/// Sans accents, en minuscules et au singulier, mot par mot
+/// (« Fromages » → « fromage », « Bœufs » → « boeuf »).
+String singulier(String texte) =>
+    normaliser(texte.toLowerCase().replaceAll('œ', 'oe').replaceAll('æ', 'ae'))
+        .split(RegExp(r'\s+'))
+        .map(
+          (m) => m.length > 3 && (m.endsWith('s') || m.endsWith('x'))
+              ? m.substring(0, m.length - 1)
+              : m,
+        )
+        .join(' ');
+
 /// Endroit exact où sont rangées les bouteilles : un lieu personnalisé
 /// (cave, casier, armoire… voir `Lieu`) et une position dans ce lieu.
 class Emplacement {
@@ -56,6 +70,7 @@ class Mouvement {
     required this.date,
     required this.quantite,
     this.commentaire,
+    this.note,
   });
 
   final DateTime date;
@@ -64,16 +79,31 @@ class Mouvement {
   final int quantite;
   final String? commentaire;
 
+  /// Note de dégustation d'une bouteille bue, de 1 à 5 étoiles.
+  final int? note;
+
+  /// Une bouteille retirée (bue, offerte…).
+  bool get estSortie => quantite < 0;
+
+  Mouvement avecDegustation({int? note, String? commentaire}) => Mouvement(
+    date: date,
+    quantite: quantite,
+    commentaire: commentaire,
+    note: note,
+  );
+
   Map<String, dynamic> toJson() => {
     'date': date.toIso8601String(),
     'quantite': quantite,
     if (commentaire != null) 'commentaire': commentaire,
+    if (note != null) 'note': note,
   };
 
   factory Mouvement.fromJson(Map<String, dynamic> json) => Mouvement(
     date: DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime(2000),
     quantite: (json['quantite'] as num?)?.toInt() ?? 0,
     commentaire: json['commentaire'] as String?,
+    note: (json['note'] as num?)?.toInt(),
   );
 }
 
@@ -93,6 +123,7 @@ class Bouteille {
     this.niveau,
     this.adresseId,
     this.mouvements = const [],
+    this.accords,
   });
 
   final String id;
@@ -121,6 +152,15 @@ class Bouteille {
   /// D'où vient la bouteille : une adresse de l'annuaire.
   final String? adresseId;
   final List<Mouvement> mouvements;
+
+  /// Plats qui vont bien avec ce vin (« bœuf, fromages, champignons »).
+  final String? accords;
+
+  /// Mots des accords, sans accents ni pluriel (« boeuf », « fromage »).
+  List<String> get motsAccords => [
+    for (final m in (accords ?? '').split(RegExp(r'[,;/\n]')))
+      if (m.trim().length >= 3) singulier(m.trim()),
+  ];
 
   bool get enStock => quantite > 0;
 
@@ -164,6 +204,20 @@ class Bouteille {
 
   Bouteille avecEmplacement(Emplacement e) => _copie(emplacement: e);
 
+  /// Note et commentaire de dégustation du mouvement n° [index].
+  Bouteille avecDegustation(int index, {int? note, String? commentaire}) =>
+      _copie(
+        mouvements: [
+          for (var i = 0; i < mouvements.length; i++)
+            i == index
+                ? mouvements[i].avecDegustation(
+                    note: note,
+                    commentaire: commentaire,
+                  )
+                : mouvements[i],
+        ],
+      );
+
   Bouteille _copie({
     Emplacement? emplacement,
     int? quantite,
@@ -184,6 +238,7 @@ class Bouteille {
     niveau: changerNiveau || (quantite ?? this.quantite) == 0 ? null : niveau,
     adresseId: adresseId,
     mouvements: mouvements ?? this.mouvements,
+    accords: accords,
   );
 
   Map<String, dynamic> toJson() => {
@@ -200,6 +255,7 @@ class Bouteille {
     'notes': notes,
     if (niveau != null) 'niveau': niveau,
     if (adresseId != null) 'adresseId': adresseId,
+    if (accords != null) 'accords': accords,
     'mouvements': mouvements.map((m) => m.toJson()).toList(),
   };
 
@@ -219,6 +275,7 @@ class Bouteille {
     notes: json['notes'] as String? ?? '',
     niveau: (json['niveau'] as num?)?.toInt(),
     adresseId: json['adresseId'] as String?,
+    accords: json['accords'] as String?,
     mouvements: [
       for (final m in (json['mouvements'] as List?) ?? const [])
         Mouvement.fromJson((m as Map).cast<String, dynamic>()),

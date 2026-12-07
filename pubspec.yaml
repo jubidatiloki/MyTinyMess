@@ -1,7 +1,7 @@
 name: my_tiny_mess
 description: "Gérer sa bibliothèque et sa cave à vin."
 publish_to: 'none'
-version: 0.23.0+26
+version: 0.24.0+27
 
 environment:
   sdk: ^3.10.4

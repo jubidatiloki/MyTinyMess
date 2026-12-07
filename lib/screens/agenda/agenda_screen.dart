@@ -143,6 +143,44 @@ class _AgendaScreenState extends State<AgendaScreen> {
     }
   }
 
+  /// Remplit les repas libres de la semaine (à partir d'aujourd'hui) avec
+  /// des recettes du carnet.
+  Future<void> _proposerMenu() async {
+    final aujourdhui = jourDe(DateTime.now());
+    final jours = [
+      for (var i = 0; i < 7; i++)
+        if (!plusJours(_lundi, i).isBefore(aujourdhui)) plusJours(_lundi, i),
+    ];
+    final libres = _c.repas.libres(jours).length;
+    if (libres == 0) {
+      await informer(
+        context,
+        jours.isEmpty
+            ? 'Cette semaine est passée.'
+            : 'Tous les repas de la semaine sont déjà prévus.',
+      );
+      return;
+    }
+    if (!await confirmer(
+      context,
+      'Proposer une recette pour les $libres repas libres de la semaine ?\n\n'
+      'Celles faisables avec le frigo et vos favorites d\'abord. '
+      'Vous pourrez changer chaque repas ensuite.',
+    )) {
+      return;
+    }
+    final n = await _c.repas.proposerMenu(jours, _c.candidatsMenu(_lundi));
+    if (mounted) {
+      await informer(
+        context,
+        n == 0
+            ? 'Aucune recette à proposer : ajoutez-en à votre carnet.'
+            : '$n repas prévu${n > 1 ? 's' : ''}. Pensez aux courses de la '
+                  'semaine (bouton panier).',
+      );
+    }
+  }
+
   Future<void> _choisirRepas(DateTime jour, MomentRepas moment) async {
     final choix = await Navigator.push<_ChoixRepas>(
       context,
@@ -193,6 +231,12 @@ class _AgendaScreenState extends State<AgendaScreen> {
           : 'Du ${jourCourt(_lundi)} au ${jourCourt(dimanche)}',
       menu: widget.menu,
       actions: [
+        IconButton(
+          key: const Key('proposer-menu'),
+          tooltip: 'Proposer le menu de la semaine',
+          icon: const Icon(Icons.auto_awesome_outlined),
+          onPressed: _proposerMenu,
+        ),
         IconButton(
           tooltip: 'Courses de la semaine',
           icon: const Icon(Icons.add_shopping_cart),

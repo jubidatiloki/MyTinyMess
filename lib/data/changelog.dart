@@ -35,6 +35,24 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.24.0', '07/12/2026', [
+    Nouveaute(
+      _a,
+      'Cave : vins bus et dégustations (bouton en haut de la cave) : chaque bouteille bue se note en étoiles, avec un commentaire',
+    ),
+    Nouveaute(
+      _a,
+      'Cave : accords mets-vins sur chaque vin ; la fiche d\'une recette propose les vins de la cave qui vont avec',
+    ),
+    Nouveaute(
+      _a,
+      'Courses : produits habituels, ajoutés en un geste (tous ceux qui ne sont ni dans la liste ni dans le frigo)',
+    ),
+    Nouveaute(
+      _a,
+      'Agenda : proposer le menu de la semaine (repas libres remplis avec vos recettes, celles faisables avec le frigo et les favorites d\'abord)',
+    ),
+  ]),
   VersionApp('0.23.0', '07/12/2026', [
     Nouveaute(
       _a,

@@ -8,6 +8,7 @@ import '../../widgets/communs.dart';
 import '../../widgets/icones_aliments.dart';
 import '../../widgets/page.dart';
 import '../repas/actions_repas.dart';
+import 'habituels_screen.dart';
 
 /// Rayon des articles dont l'aliment n'est pas connu du frigo.
 const rayonDivers = 'Divers';
@@ -94,6 +95,20 @@ class _CoursesScreenState extends State<CoursesScreen> {
         },
       ),
       menu: widget.menu,
+      actions: [
+        if (widget.cuisine.habituels != null)
+          IconButton(
+            key: const Key('produits-habituels'),
+            tooltip: 'Produits habituels',
+            icon: const Icon(Icons.replay_circle_filled_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => HabituelsScreen(cuisine: widget.cuisine),
+              ),
+            ),
+          ),
+      ],
       corps: ListenableBuilder(
         listenable: courses,
         builder: (context, _) {

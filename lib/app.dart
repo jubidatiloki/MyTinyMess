@@ -95,6 +95,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
   late final RecettesController _recettes;
   late final CoursesController _courses;
   late final RepasController _repas;
+  late final HabituelsController _habituels;
   late final EvenementsController _evenements;
   late final AnnuaireController _annuaire;
   late final Cuisine _cuisine;
@@ -131,6 +132,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
     )..charger();
     _courses = CoursesController(depot)..charger();
     _repas = RepasController(depot)..charger();
+    _habituels = HabituelsController(depot)..charger();
     _evenements = EvenementsController(depot)..charger();
     _annuaire = AnnuaireController(depot);
     _annuairePret = _annuaire.charger();
@@ -141,6 +143,8 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       repas: _repas,
       evenements: _evenements,
       enLigne: widget.rechercheRecettes ?? RechercheRecettesEnLigne(),
+      cave: _cave,
+      habituels: _habituels,
     );
     // Les anciennes zones de la cave deviennent des lieux une fois tout lu.
     Future.wait([
@@ -162,6 +166,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
         RecettesController.cleSuivi: _recettes.charger,
         CoursesController.cle: _courses.charger,
         RepasController.cle: _repas.charger,
+        HabituelsController.cle: _habituels.charger,
         EvenementsController.cle: _evenements.charger,
         AnnuaireController.cle: _annuaire.charger,
         LieuxController.cle: _lieux.charger,
@@ -206,6 +211,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       _recettes.charger(),
       _courses.charger(),
       _repas.charger(),
+      _habituels.charger(),
       _evenements.charger(),
       _annuaire.charger(),
     ]);
@@ -226,6 +232,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       _recettes,
       _courses,
       _repas,
+      _habituels,
       _evenements,
       _annuaire,
     ]) {

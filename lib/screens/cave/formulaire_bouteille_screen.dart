@@ -67,6 +67,7 @@ class _FormulaireBouteilleScreenState extends State<FormulaireBouteilleScreen> {
   late final _rangee = TextEditingController(text: _b?.emplacement.rangee);
   late final _colonne = TextEditingController(text: _b?.emplacement.colonne);
   late final _notes = TextEditingController(text: _b?.notes);
+  late final _accords = TextEditingController(text: _b?.accords);
   late int? _niveau = _b?.niveau;
   late String? _adresse = _b?.adresseId;
   late String? _typeId =
@@ -86,6 +87,7 @@ class _FormulaireBouteilleScreenState extends State<FormulaireBouteilleScreen> {
     _rangee,
     _colonne,
     _notes,
+    _accords,
   ];
 
   @override
@@ -122,6 +124,7 @@ class _FormulaireBouteilleScreenState extends State<FormulaireBouteilleScreen> {
       notes: _notes.text.trim(),
       niveau: _niveau,
       adresseId: _adresse,
+      accords: texteOuNull(_accords.text),
       // En modification, le stock ne change que par les boutons + / -.
       quantite: _b?.quantite ?? 0,
       mouvements: _b?.mouvements ?? const [],
@@ -323,6 +326,16 @@ class _FormulaireBouteilleScreenState extends State<FormulaireBouteilleScreen> {
             ),
             espace,
             TextFormField(
+              key: const Key('champ-accords'),
+              controller: _accords,
+              decoration: const InputDecoration(
+                labelText: 'Accords mets-vins',
+                hintText: 'bœuf, fromages, champignons…',
+                prefixIcon: Icon(Icons.restaurant_outlined),
+              ),
+            ),
+            espace,
+            TextFormField(
               controller: _notes,
               minLines: 3,
               maxLines: 10,
@@ -345,7 +358,14 @@ class _FormulaireBouteilleScreenState extends State<FormulaireBouteilleScreen> {
                     '${m.quantite > 0 ? '+' : ''}${m.quantite} · '
                     '${formaterDate(m.date)}',
                   ),
-                  subtitle: m.commentaire == null ? null : Text(m.commentaire!),
+                  subtitle: m.commentaire == null && m.note == null
+                      ? null
+                      : Text(
+                          [
+                            if (m.note != null) etoiles(m.note!),
+                            ?m.commentaire,
+                          ].join(' · '),
+                        ),
                 ),
             ],
           ],
