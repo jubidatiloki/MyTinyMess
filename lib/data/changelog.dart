@@ -35,6 +35,16 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.27.0', '07/12/2026', [
+    Nouveaute(
+      _a,
+      'Foyer partagé (Compte et synchronisation) : invitez les personnes de votre foyer avec un code valable 48 h, pour partager livres, cave, frigo, recettes, courses et agenda',
+    ),
+    Nouveaute(
+      _a,
+      'Dernières modifications : qui a ajouté ou modifié quoi, et quand',
+    ),
+  ]),
   VersionApp('0.26.0', '07/12/2026', [
     Nouveaute(
       _a,

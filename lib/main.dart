@@ -13,6 +13,8 @@ import 'data/compte.dart';
 import 'data/depot_base.dart';
 import 'data/depot_synchronise.dart';
 import 'data/distant_firestore.dart';
+import 'data/foyer.dart';
+import 'data/foyer_firestore.dart';
 import 'data/firebase_compte.dart';
 import 'firebase_options.dart';
 
@@ -59,10 +61,12 @@ Future<void> main() async {
   final preferences = PreferencesController(depot);
   await preferences.charger();
   final synchronise = DepotSynchronise(depot, cles: clesSynchronisees);
+  final compte = await preparerCompte();
   final synchro = SynchroController(
-    compte: await preparerCompte(),
+    compte: compte,
     depot: synchronise,
     distantPour: DistantFirestore.new,
+    foyer: compte.disponible ? FoyerFirestore() : const AucunFoyer(),
   )..demarrer();
   runApp(
     MyTinyMessApp(

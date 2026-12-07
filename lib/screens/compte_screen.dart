@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../data/foyer.dart';
 import '../data/liens.dart';
 import '../state/synchro_controller.dart';
 import '../theme.dart';
 import '../widgets/communs.dart';
 import '../widgets/page.dart';
+import 'modifications_screen.dart';
 import 'repas/actions_repas.dart';
 
 /// Page des règles de confidentialité (site des liens de partage).
@@ -286,6 +288,7 @@ class _CompteScreenState extends State<CompteScreen> {
           ),
         ],
       ),
+      if (s.foyer.disponible) ..._foyer(context, s),
       const SizedBox(height: 16),
       OutlinedButton.icon(
         key: const Key('deconnexion'),
@@ -310,4 +313,209 @@ class _CompteScreenState extends State<CompteScreen> {
       ),
     ];
   }
+
+  List<Widget> _foyer(BuildContext context, SynchroController s) => [
+    const TitreSection('Foyer partagé'),
+    CarteGroupe(
+      enfants: [
+        ListTile(
+          key: const Key('etat-foyer'),
+          leading: const IconeCarree(Icons.family_restroom_outlined),
+          title: Text(
+            s.dansUnFoyer
+                ? 'Vous partagez le foyer de ${s.membres.isEmpty ? 'quelqu\'un' : s.membres.first.nom}'
+                : s.membres.isEmpty
+                ? 'Vos données ne sont qu\'à vous'
+                : 'Votre foyer est partagé',
+          ),
+          subtitle: Text(
+            s.membres.isEmpty
+                ? 'Invitez les personnes de votre foyer : vous verrez et '
+                      'modifierez les mêmes livres, courses, recettes, agenda…'
+                : 'Membres : ${s.membres.map((m) => m.nom).join(', ')}',
+          ),
+        ),
+        ListTile(
+          key: const Key('inviter-foyer'),
+          leading: const IconeCarree(Icons.person_add_alt_outlined),
+          title: const Text('Inviter quelqu\'un'),
+          subtitle: const Text('Un code à lui donner, valable 48 heures'),
+          enabled: !_occupe && s.etat == EtatSynchro.synchronise,
+          onTap: () => _inviter(s),
+        ),
+        if (s.dansUnFoyer)
+          ListTile(
+            key: const Key('quitter-foyer'),
+            leading: const IconeCarree(Icons.logout),
+            title: const Text('Quitter ce foyer'),
+            subtitle: const Text('Retrouver vos données personnelles'),
+            enabled: !_occupe,
+            onTap: () => _quitter(s),
+          )
+        else
+          ListTile(
+            key: const Key('rejoindre-foyer'),
+            leading: const IconeCarree(Icons.group_add_outlined),
+            title: const Text('Rejoindre un foyer'),
+            subtitle: const Text('Avec le code reçu d\'un membre'),
+            enabled: !_occupe && s.etat == EtatSynchro.synchronise,
+            onTap: () => _rejoindre(s),
+          ),
+        ListTile(
+          key: const Key('dernieres-modifications'),
+          leading: const IconeCarree(Icons.history),
+          title: const Text('Dernières modifications'),
+          subtitle: const Text('Qui a ajouté ou modifié quoi'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => ModificationsScreen(depot: s.depot),
+            ),
+          ),
+        ),
+      ],
+    ),
+  ];
+
+  Future<void> _inviter(SynchroController s) async {
+    setState(() {
+      _occupe = true;
+      _erreur = null;
+    });
+    Invitation? invitation;
+    try {
+      invitation = await s.inviter();
+    } on ErreurFoyer catch (e) {
+      _erreur = e.message;
+    } catch (e) {
+      _erreur = 'Erreur : $e';
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() => _occupe = false);
+    final i = invitation;
+    if (i == null) {
+      return;
+    }
+    final e = i.expire.toLocal();
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Code d\'invitation'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Donnez ce code à la personne à inviter. Elle l\'entre dans '
+              '« Compte et synchronisation » › « Rejoindre un foyer ».',
+            ),
+            const SizedBox(height: 16),
+            SelectableText(
+              i.code,
+              key: const Key('code-invitation'),
+              style: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 6,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Valable jusqu\'au ${deuxChiffres(e.day)}/${deuxChiffres(e.month)} '
+              'à ${deuxChiffres(e.hour)}:${deuxChiffres(e.minute)}.',
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _rejoindre(SynchroController s) async {
+    final code = await showDialog<String>(
+      context: context,
+      builder: (_) => const _DialogueRejoindre(),
+    );
+    if (code == null || nettoyerCode(code).isEmpty) {
+      return;
+    }
+    await _faire(
+      () => s.rejoindre(code),
+      reussite:
+          'Bienvenue dans le foyer ! Vos données sont maintenant '
+          'partagées.',
+    );
+  }
+
+  Future<void> _quitter(SynchroController s) async {
+    if (!await confirmer(
+      context,
+      'Quitter ce foyer ? Vous retrouverez vos données personnelles telles '
+      'qu\'elles étaient avant de le rejoindre. Les données du foyer restent '
+      'aux autres membres.',
+    )) {
+      return;
+    }
+    await _faire(s.quitter, reussite: 'Vous avez quitté le foyer.');
+  }
+}
+
+/// Saisie du code reçu (le champ vit avec la fenêtre).
+class _DialogueRejoindre extends StatefulWidget {
+  const _DialogueRejoindre();
+
+  @override
+  State<_DialogueRejoindre> createState() => _DialogueRejoindreState();
+}
+
+class _DialogueRejoindreState extends State<_DialogueRejoindre> {
+  final _champ = TextEditingController();
+
+  @override
+  void dispose() {
+    _champ.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Rejoindre un foyer'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const Key('champ-code'),
+            controller: _champ,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(labelText: 'Code reçu'),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Les données de cet appareil seront ajoutées à celles du foyer, '
+            'et tous les membres pourront les voir et les modifier.',
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Annuler'),
+      ),
+      FilledButton(
+        key: const Key('valider-code'),
+        onPressed: () => Navigator.pop(context, _champ.text),
+        child: const Text('Rejoindre'),
+      ),
+    ],
+  );
 }

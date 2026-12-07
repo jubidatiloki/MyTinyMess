@@ -34,6 +34,15 @@ class DepotSynchronise implements Depot {
   final Map<String, Map<String, num>> _ordres = {};
   int _prochainOrdre = DateTime.now().microsecondsSinceEpoch;
 
+  /// Nom écrit avec chaque élément envoyé (« modifié par … »).
+  String? _auteur;
+
+  /// Dernière modification connue de chaque élément en ligne, par clé.
+  final Map<String, Map<String, Modification>> _modifications = {};
+
+  /// Horloge (remplacée dans les tests).
+  DateTime Function() maintenant = DateTime.now;
+
   /// Clé dont les données ont changé depuis un autre appareil.
   Stream<String> get changements => _changements.stream;
 
@@ -80,7 +89,12 @@ class DepotSynchronise implements Depot {
       if (connus[id] != texte) {
         connus[id] = texte;
         final ordre = ordres[id] ??= _prochainOrdre++;
-        ecrits.add({...e, champOrdre: ordre});
+        ecrits.add({
+          ...e,
+          champOrdre: ordre,
+          if (_auteur != null) champPar: _auteur,
+          if (_auteur != null) champLe: maintenant().toIso8601String(),
+        });
       }
     }
     final supprimes = [
@@ -97,13 +111,14 @@ class DepotSynchronise implements Depot {
   }
 
   /// Retient ce qui est en ligne pour une clé ; renvoie les éléments sans
-  /// le champ `_ordre`.
+  /// les champs techniques.
   List<Map<String, dynamic>> _retenir(
     String cle,
     List<Map<String, dynamic>> enLigne,
   ) {
     final connus = _connus[cle] = {};
     final ordres = _ordres[cle] = {};
+    final modifications = _modifications[cle] = {};
     final elements = <Map<String, dynamic>>[];
     for (final d in enLigne) {
       final e = sansOrdre(d);
@@ -115,6 +130,15 @@ class DepotSynchronise implements Depot {
         if (o is num) {
           ordres[id] = o;
         }
+        final le = DateTime.tryParse('${d[champLe] ?? ''}');
+        if (le != null) {
+          modifications[id] = Modification(
+            cle: cle,
+            element: e,
+            par: '${d[champPar] ?? '?'}',
+            le: le,
+          );
+        }
       }
     }
     return elements;
@@ -123,8 +147,13 @@ class DepotSynchronise implements Depot {
   /// Branche l'espace en ligne. [reunir] (première connexion sur cet
   /// appareil) : les données de l'appareil et celles en ligne sont réunies,
   /// sans rien perdre. Sinon, ce qui est en ligne fait foi.
-  Future<void> connecter(Distant distant, {required bool reunir}) async {
+  Future<void> connecter(
+    Distant distant, {
+    required bool reunir,
+    String? auteur,
+  }) async {
     deconnecter();
+    _auteur = auteur;
     await distant.preparer();
     final enLignes = {for (final cle in cles) cle: await distant.lire(cle)};
     // Espace en ligne entièrement vide (supprimé, ou jamais rempli) : les
@@ -173,6 +202,15 @@ class DepotSynchronise implements Depot {
     _distant = null;
     _connus.clear();
     _ordres.clear();
+    _modifications.clear();
+    _auteur = null;
+  }
+
+  /// Dernières modifications en ligne (la plus récente en premier).
+  List<Modification> dernieresModifications({int nombre = 50}) {
+    final toutes = [for (final m in _modifications.values) ...m.values]
+      ..sort((a, b) => b.le.compareTo(a.le));
+    return toutes.take(nombre).toList();
   }
 
   /// Réunit deux listes par `id` (l'élément en ligne l'emporte). Les
@@ -197,4 +235,20 @@ class DepotSynchronise implements Depot {
           e,
     ];
   }
+}
+
+/// Dernière modification d'un élément en ligne : qui, quand.
+class Modification {
+  const Modification({
+    required this.cle,
+    required this.element,
+    required this.par,
+    required this.le,
+  });
+
+  /// Clé de la liste (« livres », « aliments »…).
+  final String cle;
+  final Map<String, dynamic> element;
+  final String par;
+  final DateTime le;
 }

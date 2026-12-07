@@ -29,6 +29,10 @@ abstract class Distant {
 /// Champ technique : position dans la liste.
 const champOrdre = '_ordre';
 
+/// Champs techniques : nom de qui a modifié l'élément, et quand (ISO 8601).
+const champPar = '_par';
+const champLe = '_le';
+
 /// Éléments triés selon `_ordre` (le champ est gardé).
 List<Map<String, dynamic>> ordonner(Iterable<Map<String, dynamic>> docs) {
   final liste = docs.toList()
@@ -40,9 +44,11 @@ List<Map<String, dynamic>> ordonner(Iterable<Map<String, dynamic>> docs) {
   return liste;
 }
 
-/// Élément sans le champ technique `_ordre`.
-Map<String, dynamic> sansOrdre(Map<String, dynamic> d) =>
-    {...d}..remove(champOrdre);
+/// Élément sans les champs techniques (`_ordre`, `_par`, `_le`).
+Map<String, dynamic> sansOrdre(Map<String, dynamic> d) => {...d}
+  ..remove(champOrdre)
+  ..remove(champPar)
+  ..remove(champLe);
 
 /// Texte JSON indépendant de l'ordre des champs (pour comparer).
 String jsonCanonique(Object? v) => jsonEncode(_trier(v));

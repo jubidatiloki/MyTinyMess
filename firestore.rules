@@ -4,24 +4,91 @@ rules_version = '2';
 //
 // espaces/{espace}/{collection}/{id} : les données d'un espace (livres,
 // bouteilles, aliments, recettes, agenda, annuaire…), un document par
-// élément. Étape 1 : chaque compte a son espace personnel, dont
-// l'identifiant est celui du compte (uid) ; personne d'autre n'y a accès.
-// Étape 2 (foyer partagé) : ces règles seront élargies aux membres du foyer.
+// élément. Chaque compte a son espace personnel, dont l'identifiant est
+// celui du compte (uid).
+//
+// Foyer partagé (0.27) :
+// - espaces/{espace} : `nom` du propriétaire, `membres` (uid → nom) ; les
+//   membres lisent et écrivent les données de l'espace ;
+// - codes/{code} : invitation (`espace`, `creePar`, `expire`), créée par un
+//   membre, lisible par tout compte connecté qui connaît le code ;
+// - utilisateurs/{uid} : `espace` utilisé par le compte (lui seul y accède).
+// Pour entrer dans un foyer, un compte ne peut ajouter que lui-même aux
+// membres, avec un code valable de ce foyer.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function connecte() {
+      return request.auth != null;
+    }
+
     function proprietaire(espace) {
-      return request.auth != null && request.auth.uid == espace;
+      return connecte() && request.auth.uid == espace;
+    }
+
+    function membre(espace) {
+      return proprietaire(espace)
+        || (connecte() && request.auth.uid in
+          get(/databases/$(database)/documents/espaces/$(espace))
+            .data.get('membres', {}));
+    }
+
+    // Changement des membres limité au compte qui fait la demande.
+    function seulementSoi() {
+      return request.resource.data.get('membres', {})
+        .diff(resource.data.get('membres', {}))
+        .affectedKeys().hasOnly([request.auth.uid]);
+    }
+
+    function champsModifies() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function codeValable(espace) {
+      let code = request.resource.data.dernierCode;
+      let invitation = get(/databases/$(database)/documents/codes/$(code));
+      return exists(/databases/$(database)/documents/codes/$(code))
+        && invitation.data.espace == espace
+        && invitation.data.expire > request.time;
     }
 
     match /espaces/{espace} {
-      allow read, write: if proprietaire(espace);
+      allow read: if membre(espace);
+      allow create, delete: if proprietaire(espace);
+      allow update: if proprietaire(espace)
+        // Un membre signale une modification.
+        || (membre(espace) && champsModifies().hasOnly(['modifieLe']))
+        // Un membre quitte le foyer.
+        || (membre(espace) && champsModifies().hasOnly(['membres'])
+          && seulementSoi()
+          && !(request.auth.uid in request.resource.data.get('membres', {})))
+        // Un compte entre dans le foyer avec un code.
+        || (connecte() && champsModifies().hasOnly(['membres', 'dernierCode'])
+          && seulementSoi()
+          && request.auth.uid in request.resource.data.membres
+          && codeValable(espace));
 
       match /{collection}/{id} {
-        allow read, delete: if proprietaire(espace);
+        allow read, delete: if membre(espace);
         // Au plus 100 champs par élément (protection contre les abus).
-        allow create, update: if proprietaire(espace)
+        allow create, update: if membre(espace)
           && request.resource.data.size() <= 100;
       }
+    }
+
+    match /codes/{code} {
+      allow get: if connecte();
+      allow list, update: if false;
+      allow create: if connecte()
+        && request.resource.data.keys().hasOnly(['espace', 'creePar', 'expire'])
+        && request.resource.data.creePar == request.auth.uid
+        && request.resource.data.expire is timestamp
+        && request.resource.data.expire < request.time + duration.value(3, 'd')
+        && membre(request.resource.data.espace);
+      allow delete: if connecte() && resource.data.creePar == request.auth.uid;
+    }
+
+    match /utilisateurs/{uid} {
+      allow read, write: if proprietaire(uid);
     }
 
     // Tout le reste est fermé.
