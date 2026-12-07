@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../data/contacts.dart';
 
+import '../../data/contacts.dart';
 import '../../data/liens.dart';
 import '../../data/partage_adresse.dart';
 import '../../models/adresse.dart';

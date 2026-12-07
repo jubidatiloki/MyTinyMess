@@ -6,6 +6,7 @@ import '../data/partage_adresse.dart';
 import '../data/recherche_isbn.dart';
 import '../data/recherche_produit.dart';
 import '../data/contacts.dart';
+import '../data/notifications.dart';
 import '../models/adresse.dart';
 import '../models/aliment.dart';
 import '../models/bouteille.dart';
@@ -69,6 +70,7 @@ class RacineScreen extends StatefulWidget {
     this.rechercheProduit,
     this.scannerProduit,
     this.choisirContact,
+    this.notifieur,
   });
 
   /// Largeur d'écran à partir de laquelle le menu peut rester ouvert.
@@ -111,6 +113,9 @@ class RacineScreen extends StatefulWidget {
 
   /// Contacts du téléphone (annuaire).
   final ChoisirContact? choisirContact;
+
+  /// Notifications de rappel (Android).
+  final Notifieur? notifieur;
 
   @override
   State<RacineScreen> createState() => _RacineScreenState();
@@ -278,6 +283,7 @@ class _RacineScreenState extends State<RacineScreen> {
       synchro: widget.synchro,
       ouvrirLien: widget.ouvrirLien,
       sauvegarde: widget.sauvegarde,
+      notifieur: widget.notifieur,
       menu: menu,
     ),
     Section.nouveautes => NouveautesScreen(menu: menu),

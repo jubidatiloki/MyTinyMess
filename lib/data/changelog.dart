@@ -35,6 +35,16 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.26.0', '07/12/2026', [
+    Nouveaute(
+      _a,
+      'Rappels (Android, Préférences › Rappels) : chaque matin à 8 h, une notification pour l\'agenda du jour, les anniversaires et les aliments à consommer',
+    ),
+    Nouveaute(
+      _a,
+      'Widget Android « Aujourd\'hui » pour l\'écran d\'accueil : agenda, anniversaires, aliments à consommer vite et courses à faire',
+    ),
+  ]),
   VersionApp('0.25.0', '07/12/2026', [
     Nouveaute(
       _a,

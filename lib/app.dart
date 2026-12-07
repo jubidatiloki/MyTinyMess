@@ -10,6 +10,8 @@ import 'data/partage_adresse.dart';
 import 'data/recherche_isbn.dart';
 import 'data/recherche_produit.dart';
 import 'data/contacts.dart';
+import 'data/notifications.dart';
+import 'state/planificateur_rappels.dart';
 import 'data/recherche_recettes.dart';
 import 'data/sauvegarde.dart';
 import 'models/recette.dart';
@@ -41,6 +43,8 @@ class MyTinyMessApp extends StatefulWidget {
     this.rechercheProduit,
     this.scannerProduit,
     this.choisirContact,
+    this.notifieur,
+    this.mettreAJourWidget,
     this.rechercheRecettes,
     this.chargerRecettesIntegrees,
     this.ouvrirLien = ouvrirLienExterne,
@@ -72,6 +76,11 @@ class MyTinyMessApp extends StatefulWidget {
 
   /// Contacts du téléphone (par défaut : Android seulement).
   final ChoisirContact? choisirContact;
+
+  /// Notifications de rappel et widget d'accueil (par défaut :
+  /// Android seulement).
+  final Notifieur? notifieur;
+  final MettreAJourWidget? mettreAJourWidget;
 
   /// Recherche de recettes en ligne (par défaut : TheMealDB).
   final RechercheRecettes? rechercheRecettes;
@@ -112,6 +121,8 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
   late final AnnuaireController _annuaire;
   late final Cuisine _cuisine;
   late final PreferencesController _preferences;
+  late final Notifieur? _notifieur;
+  late final PlanificateurRappels _rappels;
   final _rechercheIsbn = RechercheIsbnEnLigne();
   final _rechercheProduit = RechercheProduitOpenFoodFacts();
   final _navigateur = GlobalKey<NavigatorState>();
@@ -166,6 +177,20 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
     ]).then((_) => _cave.migrerZones());
     _preferences =
         widget.preferences ?? (PreferencesController(depot)..charger());
+    // Rappels et widget de l'écran d'accueil (Android).
+    _notifieur =
+        widget.notifieur ?? (telephoneAndroid ? NotifieurAndroid() : null);
+    _rappels = PlanificateurRappels(
+      frigo: _frigo,
+      evenements: _evenements,
+      courses: _courses,
+      annuaire: _annuaire,
+      preferences: _preferences,
+      notifieur: _notifieur,
+      mettreAJourWidget:
+          widget.mettreAJourWidget ??
+          (telephoneAndroid ? mettreAJourWidgetAndroid : null),
+    )..demarrer();
     // Liste modifiée sur un autre appareil : on la relit.
     _ecouteSynchro = widget.synchro?.depot.changements.listen((cle) {
       final c = <String, Future<void> Function()>{
@@ -234,6 +259,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
   void dispose() {
     _ecouteLiens?.cancel();
     _ecouteSynchro?.cancel();
+    _rappels.arreter();
     for (final c in [
       _lieux,
       _bibliotheque,
@@ -303,6 +329,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
           choisirContact:
               widget.choisirContact ??
               (contactsDisponibles ? choisirContactTelephone : null),
+          notifieur: _notifieur,
         ),
       ),
     );

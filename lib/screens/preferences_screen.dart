@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/liens.dart';
+import '../data/notifications.dart';
 import '../data/sauvegarde.dart';
 import 'repas/actions_repas.dart';
 import '../models/section.dart';
@@ -29,10 +30,14 @@ class PreferencesScreen extends StatelessWidget {
     this.synchro,
     this.ouvrirLien,
     this.sauvegarde,
+    this.notifieur,
     this.menu,
   });
 
   final Sauvegarde? sauvegarde;
+
+  /// Notifications de rappel (null = indisponibles, ex. navigateur).
+  final Notifieur? notifieur;
 
   final PreferencesController controller;
   final TypesBouteilleController types;
@@ -183,6 +188,27 @@ class PreferencesScreen extends StatelessWidget {
                 ),
               ],
             ),
+            if (notifieur != null) ...[
+              const TitreSection('Rappels'),
+              CarteGroupe(
+                enfants: [
+                  SwitchListTile(
+                    key: const Key('pref-rappels'),
+                    secondary: const IconeCarree(
+                      Icons.notifications_active_outlined,
+                    ),
+                    title: const Text('Notifications de rappel'),
+                    subtitle: const Text(
+                      'Chaque matin à 8 h : agenda du jour, anniversaires et '
+                      'aliments à consommer',
+                    ),
+                    value: controller.rappels,
+                    onChanged: (v) =>
+                        _changerRappels(context, controller, notifieur!, v),
+                  ),
+                ],
+              ),
+            ],
             if (sauvegarde != null) ...[
               const TitreSection('Sauvegarde'),
               CarteGroupe(
@@ -444,4 +470,24 @@ Future<void> _restaurer(BuildContext context, Sauvegarde s) async {
   if (context.mounted) {
     await informer(context, 'Sauvegarde restaurée.');
   }
+}
+
+/// Active les rappels après avoir demandé l'autorisation du téléphone.
+Future<void> _changerRappels(
+  BuildContext context,
+  PreferencesController controller,
+  Notifieur notifieur,
+  bool actifs,
+) async {
+  if (actifs && !await notifieur.autoriser()) {
+    if (context.mounted) {
+      await informer(
+        context,
+        'Les notifications sont refusées. Vous pouvez les autoriser dans les '
+        'réglages du téléphone (Applications › My Tiny Mess).',
+      );
+    }
+    return;
+  }
+  await controller.changerRappels(actifs);
 }

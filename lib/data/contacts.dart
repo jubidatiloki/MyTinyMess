@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
 import '../models/dates_annuelles.dart';
+import 'plateforme.dart';
 
 /// Ce que l'on reprend d'un contact du téléphone pour l'annuaire.
 class ContactChoisi {
@@ -32,8 +32,7 @@ class AccesContactsRefuse implements Exception {
 typedef ChoisirContact = Future<ContactChoisi?> Function();
 
 /// Les contacts ne sont accessibles que dans l'application Android.
-bool get contactsDisponibles =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+bool get contactsDisponibles => estVraiAndroid;
 
 /// Choix réel d'un contact (Android) : demande l'autorisation de lire les
 /// contacts, puis ouvre le sélecteur du téléphone. Rien n'est envoyé
