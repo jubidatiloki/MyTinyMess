@@ -111,6 +111,27 @@ class _AnnuaireScreenState extends State<AnnuaireScreen> {
     ),
   );
 
+  /// Filtres en vigueur (ceux devenus sans objet, après la suppression de
+  /// la dernière adresse concernée, sont ignorés) et adresses retenues.
+  ({TypeAdresse? type, String? etiquette, bool favoris, List<Adresse> liste})
+  _filtrage() {
+    final c = widget.annuaire;
+    final type = c.types.contains(_type) ? _type : null;
+    final etiquette = c.etiquettes.contains(_etiquette) ? _etiquette : null;
+    final favoris = _favoris && c.elements.any((a) => a.favori);
+    return (
+      type: type,
+      etiquette: etiquette,
+      favoris: favoris,
+      liste: c.rechercher(
+        texte: _recherche,
+        type: type,
+        etiquette: etiquette,
+        favoris: favoris,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = widget.annuaire;
@@ -120,11 +141,14 @@ class _AnnuaireScreenState extends State<AnnuaireScreen> {
         listenable: c,
         builder: (context, _) {
           final n = c.elements.length;
+          // Filtre ou recherche : seulement les adresses qui correspondent.
+          final m = _filtrage().liste.length;
           return TitrePage(
             titre: 'Annuaire',
             sousTitre: n == 0
                 ? 'Mes bonnes adresses'
-                : '$n bonne${n > 1 ? 's' : ''} adresse${n > 1 ? 's' : ''}',
+                : '$m bonne${m > 1 ? 's' : ''} adresse${m > 1 ? 's' : ''}'
+                      '${m == n ? '' : ' sur $n'}',
           );
         },
       ),
@@ -138,16 +162,7 @@ class _AnnuaireScreenState extends State<AnnuaireScreen> {
           }
           final types = c.types;
           final etiquettes = c.etiquettes;
-          // Filtre devenu sans objet (dernière adresse supprimée) : ignoré.
-          final type = types.contains(_type) ? _type : null;
-          final etiquette = etiquettes.contains(_etiquette) ? _etiquette : null;
-          final favoris = _favoris && c.elements.any((a) => a.favori);
-          final liste = c.rechercher(
-            texte: _recherche,
-            type: type,
-            etiquette: etiquette,
-            favoris: favoris,
-          );
+          final (:type, :etiquette, :favoris, :liste) = _filtrage();
           // Un titre devant chaque type, puis ses adresses.
           final lignes = <Object>[];
           for (final a in liste) {

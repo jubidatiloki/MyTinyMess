@@ -52,6 +52,15 @@ class ListeBouteillesScreen extends StatefulWidget {
 }
 
 class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
+  Future<void> _supprimer(Bouteille b) async {
+    if (await confirmer(
+      context,
+      'Supprimer définitivement « ${b.nom} » de la cave ?',
+    )) {
+      await widget.controller.supprimer(b.id);
+    }
+  }
+
   String _recherche = '';
   String? _typeId;
   bool _seulementEnStock = false;
@@ -205,6 +214,7 @@ class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
                             bouteilles[i].id,
                             1,
                           ),
+                          onSupprimer: () => _supprimer(bouteilles[i]),
                         ),
                       ),
               ),
@@ -225,6 +235,7 @@ class _LigneBouteille extends StatelessWidget {
     required this.onTap,
     required this.onAjouter,
     required this.onRetirer,
+    required this.onSupprimer,
   });
 
   final Bouteille bouteille;
@@ -236,6 +247,7 @@ class _LigneBouteille extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onAjouter;
   final VoidCallback onRetirer;
+  final VoidCallback onSupprimer;
 
   @override
   Widget build(BuildContext context) {
@@ -286,11 +298,19 @@ class _LigneBouteille extends StatelessWidget {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Retirer 1 du stock',
-            icon: const Icon(Icons.remove_circle_outline),
-            onPressed: b.enStock ? onRetirer : null,
-          ),
+          if (b.enStock)
+            IconButton(
+              tooltip: 'Retirer 1 du stock',
+              icon: const Icon(Icons.remove_circle_outline),
+              onPressed: onRetirer,
+            )
+          else
+            IconButton(
+              key: Key('supprimer-${b.id}'),
+              tooltip: 'Supprimer définitivement',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: onSupprimer,
+            ),
           SizedBox(
             width: 28,
             child: FittedBox(

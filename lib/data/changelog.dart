@@ -35,6 +35,18 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.21.0', '07/12/2026', [
+    Nouveaute(
+      _a,
+      'Cave : un vin dont il ne reste plus de bouteille peut être supprimé '
+      'définitivement (corbeille sur sa ligne).',
+    ),
+    Nouveaute(
+      _m,
+      'Annuaire : le nombre d\'adresses suit le filtre et la recherche '
+      '(« 2 bonnes adresses sur 12 »).',
+    ),
+  ]),
   VersionApp('0.20.0', '06/12/2026', [
     Nouveaute(
       _a,
