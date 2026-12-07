@@ -355,4 +355,5 @@ IconData iconeTypeLieu(TypeLieu t) => switch (t) {
   TypeLieu.livres => Icons.menu_book_outlined,
   TypeLieu.frigo => Icons.kitchen_outlined,
   TypeLieu.cave => Icons.wine_bar_outlined,
+  TypeLieu.bazar => Icons.inventory_2_outlined,
 };

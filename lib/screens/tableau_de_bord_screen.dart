@@ -10,6 +10,7 @@ import '../state/bibliotheque_controller.dart';
 import '../state/cave_controller.dart';
 import '../state/cuisine.dart';
 import '../state/frigo_controller.dart';
+import '../state/bazar_controller.dart';
 import '../state/lieux_controller.dart';
 import '../state/preferences_controller.dart';
 import '../theme.dart';
@@ -26,6 +27,7 @@ class TableauDeBordScreen extends StatelessWidget {
     required this.bibliotheque,
     required this.cave,
     required this.frigo,
+    required this.bazar,
     required this.cuisine,
     required this.annuaire,
     required this.preferences,
@@ -38,6 +40,9 @@ class TableauDeBordScreen extends StatelessWidget {
   final BibliothequeController bibliotheque;
   final CaveController cave;
   final FrigoController frigo;
+
+  /// Mon bazar (garanties, emplacements).
+  final BazarController bazar;
 
   /// Agenda, repas et courses (carte « Aujourd'hui »).
   final Cuisine cuisine;
@@ -71,6 +76,7 @@ class TableauDeBordScreen extends StatelessWidget {
         listenable: Listenable.merge([
           bibliotheque,
           cave,
+          bazar,
           annuaire,
           lieux,
           preferences,
@@ -79,6 +85,7 @@ class TableauDeBordScreen extends StatelessWidget {
         builder: (context, _) {
           final aSurveiller = frigo.nombreASurveiller;
           final aBoire = cave.aBoireEnPriorite();
+          final garanties = bazar.garantiesBientotFinies();
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             child: Column(
@@ -123,6 +130,34 @@ class TableauDeBordScreen extends StatelessWidget {
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => onOuvrir(Section.cave),
+                    ),
+                  ),
+                ],
+                if (garanties.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Card(
+                    key: const Key('alerte-garanties'),
+                    child: ListTile(
+                      leading: const IconeCarree(
+                        Icons.verified_user_outlined,
+                        couleur: Color(0xFFE5A23A),
+                      ),
+                      title: Text(
+                        '${garanties.length} garantie${garanties.length > 1 ? 's' : ''} '
+                        'bientôt finie${garanties.length > 1 ? 's' : ''}',
+                      ),
+                      subtitle: Text(
+                        garanties
+                                .take(3)
+                                .map(
+                                  (o) =>
+                                      '${o.nom} (${formaterDate(o.finGarantie!)})',
+                                )
+                                .join(', ') +
+                            (garanties.length > 3 ? '…' : ''),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => onOuvrir(Section.bazar),
                     ),
                   ),
                 ],
@@ -264,6 +299,7 @@ class TableauDeBordScreen extends StatelessWidget {
     TypeLieu.livres => bibliotheque.nombreDans(lieuId),
     TypeLieu.cave => cave.nombreDans(lieuId),
     TypeLieu.frigo => frigo.nombreDans(lieuId),
+    TypeLieu.bazar => bazar.nombreDans(lieuId),
   };
 
   bool _sansLieu(String? lieuId) => lieux.parId(lieuId ?? '') == null;
@@ -320,6 +356,10 @@ class TableauDeBordScreen extends StatelessWidget {
         frigo.elements
             .where((a) => _sansLieu(a.lieuId))
             .fold(0, (s, a) => s + a.quantite),
+      TypeLieu.bazar =>
+        bazar.elements
+            .where((o) => _sansLieu(o.lieuId))
+            .fold(0, (s, o) => s + o.quantite),
     };
     final total = noeuds
         .where((n) => n.profondeur == 0)
@@ -381,6 +421,7 @@ class TableauDeBordScreen extends StatelessWidget {
     final bouteilles = cave.totalBouteilles;
     final aliments = frigo.nombreArticles;
     final adresses = annuaire.elements.length;
+    final objets = bazar.total;
     return Wrap(
       spacing: 16,
       runSpacing: 16,
@@ -414,6 +455,16 @@ class TableauDeBordScreen extends StatelessWidget {
             icone: Icons.kitchen,
             couleurs: const [Color(0xFF2F6F7E), Color(0xFF143238)],
             onTap: () => onOuvrir(Section.frigo),
+          ),
+        if (preferences.estVisible(Section.bazar))
+          TuileCompteur(
+            key: const Key('tuile-objets'),
+            nombre: objets,
+            libelle: objets > 1 ? 'objets' : 'objet',
+            image: 'assets/images/bazar.jpg',
+            icone: Icons.inventory_2,
+            couleurs: const [Color(0xFF5E6B3A), Color(0xFF262C16)],
+            onTap: () => onOuvrir(Section.bazar),
           ),
         if (preferences.estVisible(Section.annuaire))
           TuileCompteur(

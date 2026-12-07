@@ -16,6 +16,10 @@ import '../state/categories_controller.dart';
 import '../state/cave_controller.dart';
 import '../state/cuisine.dart';
 import '../state/frigo_controller.dart';
+import '../state/bazar_controller.dart';
+import '../models/objet.dart';
+import 'bazar/formulaire_objet_screen.dart';
+import 'bazar/liste_objets_screen.dart';
 import '../state/lieux_controller.dart';
 import '../state/preferences_controller.dart';
 import '../state/synchro_controller.dart';
@@ -49,6 +53,7 @@ class RacineScreen extends StatefulWidget {
     required this.types,
     required this.categories,
     required this.frigo,
+    required this.bazar,
     required this.lieux,
     required this.preferences,
     required this.cuisine,
@@ -69,6 +74,9 @@ class RacineScreen extends StatefulWidget {
   final TypesBouteilleController types;
   final CategoriesController categories;
   final FrigoController frigo;
+
+  /// Mon bazar : les objets de la maison.
+  final BazarController bazar;
 
   /// Emplacements (livres, cave et frigo).
   final LieuxController lieux;
@@ -110,6 +118,7 @@ class _RacineScreenState extends State<RacineScreen> {
       builder: (_) => RechercheScreen(
         bibliotheque: widget.bibliotheque,
         cave: widget.cave,
+        bazar: widget.bazar,
         cuisine: widget.cuisine,
         annuaire: widget.annuaire,
         ouvrir: _ouvrirElement,
@@ -145,6 +154,11 @@ class _RacineScreenState extends State<RacineScreen> {
         lieux: widget.lieux,
         aliment: a,
       ),
+      Objet o => FormulaireObjetScreen(
+        controller: widget.bazar,
+        lieux: widget.lieux,
+        objet: o,
+      ),
       Adresse a => AdresseDetailScreen(
         annuaire: widget.annuaire,
         id: a.id,
@@ -168,6 +182,7 @@ class _RacineScreenState extends State<RacineScreen> {
       bibliotheque: widget.bibliotheque,
       cave: widget.cave,
       frigo: widget.frigo,
+      bazar: widget.bazar,
       lieux: widget.lieux,
       onOuvrir: _ouvrir,
       onRechercher: _rechercher,
@@ -230,12 +245,14 @@ class _RacineScreenState extends State<RacineScreen> {
       bibliotheque: widget.bibliotheque,
       cave: widget.cave,
       frigo: widget.frigo,
+      bazar: widget.bazar,
       menu: menu,
     ),
-    Section.bazar => EcranAVenir(
-      section: Section.bazar,
-      icone: Icons.inventory_2_outlined,
+    Section.bazar => ListeObjetsScreen(
+      controller: widget.bazar,
+      lieux: widget.lieux,
       menu: menu,
+      onGererLieux: _gererLieux,
     ),
     Section.preferences => PreferencesScreen(
       controller: widget.preferences,

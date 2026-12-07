@@ -35,6 +35,21 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.23.0', '07/12/2026', [
+    Nouveaute(
+      _a,
+      'Mon bazar : l\'inventaire de la maison (objets par catégorie, rangés dans vos emplacements, recherche et filtres)',
+    ),
+    Nouveaute(
+      _a,
+      'Mon bazar : date d\'achat et fin de garantie, avec une alerte dans la vue d\'ensemble un mois avant la fin',
+    ),
+    Nouveaute(_a, 'Mon bazar : noter à qui un objet est prêté'),
+    Nouveaute(
+      _a,
+      'Vue d\'ensemble : tuile « objets », et le bazar dans les emplacements et la recherche globale',
+    ),
+  ]),
   VersionApp('0.22.0', '07/12/2026', [
     Nouveaute(
       _a,

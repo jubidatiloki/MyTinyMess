@@ -13,6 +13,12 @@ enum TypeLieu {
     'aliments',
     'aliment',
     'Le frigo, le congélateur, un placard…',
+  ),
+  bazar(
+    'Bazar',
+    'objets',
+    'objet',
+    'Le garage, un placard, une boîte à outils…',
   );
 
   const TypeLieu(this.libelle, this.contenu, this.unite, this.exemples);

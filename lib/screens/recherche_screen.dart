@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/adresse.dart';
 import '../models/aliment.dart';
+import '../models/objet.dart';
+import '../state/bazar_controller.dart';
 import '../models/bouteille.dart';
 import '../models/livre.dart';
 import '../models/recette.dart';
@@ -19,6 +21,7 @@ class RechercheScreen extends StatefulWidget {
     super.key,
     required this.bibliotheque,
     required this.cave,
+    required this.bazar,
     required this.cuisine,
     required this.annuaire,
     required this.ouvrir,
@@ -26,6 +29,7 @@ class RechercheScreen extends StatefulWidget {
 
   final BibliothequeController bibliotheque;
   final CaveController cave;
+  final BazarController bazar;
   final Cuisine cuisine;
   final AnnuaireController annuaire;
 
@@ -48,7 +52,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
           key: const Key('champ-recherche-globale'),
           autofocus: true,
           decoration: const InputDecoration(
-            hintText: 'Livre, vin, aliment, adresse, recette…',
+            hintText: 'Livre, vin, aliment, objet, adresse…',
             border: InputBorder.none,
             filled: false,
           ),
@@ -59,6 +63,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
         listenable: Listenable.merge([
           widget.bibliotheque,
           widget.cave,
+          widget.bazar,
           widget.annuaire,
           widget.cuisine.tout,
         ]),
@@ -105,6 +110,22 @@ class _RechercheScreenState extends State<RechercheScreen> {
               [
                 for (final a in widget.cuisine.frigo.rechercher(texte: t))
                   (a, a.nomComplet, a.quantiteLisible),
+              ],
+            ),
+            (
+              'Bazar',
+              Icons.inventory_2_outlined,
+              [
+                for (final o in widget.bazar.rechercher(texte: t))
+                  (
+                    o,
+                    o.nom,
+                    [
+                      o.categorie.libelle,
+                      ?widget.bazar.emplacementDe(o),
+                      if (o.pretA != null) 'Prêté à ${o.pretA}',
+                    ].join(' · '),
+                  ),
               ],
             ),
             (
@@ -155,6 +176,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
     Livre l => l.id,
     Bouteille b => b.id,
     Aliment a => a.id,
+    Objet o => o.id,
     Adresse a => a.id,
     Recette r => r.id,
     _ => '$e',

@@ -5,6 +5,7 @@ import '../models/section.dart';
 import '../state/bibliotheque_controller.dart';
 import '../state/cave_controller.dart';
 import '../state/frigo_controller.dart';
+import '../state/bazar_controller.dart';
 import '../state/lieux_controller.dart';
 import '../theme.dart';
 import '../widgets/communs.dart';
@@ -30,6 +31,7 @@ class LieuxScreen extends StatelessWidget {
     required this.bibliotheque,
     required this.cave,
     required this.frigo,
+    required this.bazar,
     this.menu,
   });
 
@@ -37,12 +39,14 @@ class LieuxScreen extends StatelessWidget {
   final BibliothequeController bibliotheque;
   final CaveController cave;
   final FrigoController frigo;
+  final BazarController bazar;
   final Widget? menu;
 
   int _nombreDans(Lieu l, TypeLieu type) => switch (type) {
     TypeLieu.livres => bibliotheque.nombreDans(l.id),
     TypeLieu.cave => cave.nombreDans(l.id),
     TypeLieu.frigo => frigo.nombreDans(l.id),
+    TypeLieu.bazar => bazar.nombreDans(l.id),
   };
 
   Future<void> _supprimer(BuildContext context, Lieu lieu) async {
@@ -62,14 +66,14 @@ class LieuxScreen extends StatelessWidget {
     return PageOdv(
       titre: Section.emplacements.libelle,
       sousTitre:
-          'Pièces, meubles, étagères… pour les livres, la cave ou le frigo',
+          'Pièces, meubles, étagères… pour les livres, la cave, le frigo ou le bazar',
       menu: menu,
       bouton: BoutonAjout(
         libelle: 'Ajouter un emplacement',
         onPressed: () => editerLieu(context, lieux),
       ),
       corps: ListenableBuilder(
-        listenable: Listenable.merge([lieux, bibliotheque, cave, frigo]),
+        listenable: Listenable.merge([lieux, bibliotheque, cave, frigo, bazar]),
         builder: (context, _) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
           children: [

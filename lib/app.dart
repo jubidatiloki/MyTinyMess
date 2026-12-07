@@ -21,6 +21,7 @@ import 'state/categories_controller.dart';
 import 'state/cave_controller.dart';
 import 'state/cuisine.dart';
 import 'state/frigo_controller.dart';
+import 'state/bazar_controller.dart';
 import 'state/lieux_controller.dart';
 import 'state/preferences_controller.dart';
 import 'state/recettes_controller.dart';
@@ -90,6 +91,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
   late final TypesBouteilleController _types;
   late final CategoriesController _categories;
   late final FrigoController _frigo;
+  late final BazarController _bazar;
   late final RecettesController _recettes;
   late final CoursesController _courses;
   late final RepasController _repas;
@@ -117,6 +119,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
     _types = TypesBouteilleController(depot)..charger();
     _categories = CategoriesController(depot);
     _frigo = FrigoController(depot, lieux: _lieux, categories: _categories);
+    _bazar = BazarController(depot, lieux: _lieux)..charger();
     // Les catégories saisies librement avant rejoignent la liste.
     Future.wait([
       _categories.charger(),
@@ -153,6 +156,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
         CaveController.cle: _cave.charger,
         TypesBouteilleController.cle: _types.charger,
         FrigoController.cle: _frigo.charger,
+        BazarController.cle: _bazar.charger,
         CategoriesController.cle: _categories.charger,
         RecettesController.cle: _recettes.charger,
         RecettesController.cleSuivi: _recettes.charger,
@@ -198,6 +202,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       _types.charger(),
       _categories.charger(),
       _frigo.charger(),
+      _bazar.charger(),
       _recettes.charger(),
       _courses.charger(),
       _repas.charger(),
@@ -217,6 +222,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       _types,
       _categories,
       _frigo,
+      _bazar,
       _recettes,
       _courses,
       _repas,
@@ -252,6 +258,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
           types: _types,
           categories: _categories,
           frigo: _frigo,
+          bazar: _bazar,
           preferences: _preferences,
           cuisine: _cuisine,
           annuaire: _annuaire,

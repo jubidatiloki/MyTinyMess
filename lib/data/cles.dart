@@ -1,5 +1,6 @@
 import '../state/agenda_controller.dart';
 import '../state/annuaire_controller.dart';
+import '../state/bazar_controller.dart';
 import '../state/bibliotheque_controller.dart';
 import '../state/categories_controller.dart';
 import '../state/cave_controller.dart';
@@ -15,6 +16,7 @@ const clesDonnees = [
   CaveController.cle,
   TypesBouteilleController.cle,
   FrigoController.cle,
+  BazarController.cle,
   CategoriesController.cle,
   CategoriesController.cleAjouts,
   RecettesController.cle,
@@ -37,6 +39,7 @@ const clesSynchronisees = [
   CaveController.cle,
   TypesBouteilleController.cle,
   FrigoController.cle,
+  BazarController.cle,
   CategoriesController.cle,
   RecettesController.cle,
   RecettesController.cleSuivi,

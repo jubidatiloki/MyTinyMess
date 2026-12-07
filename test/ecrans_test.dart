@@ -121,9 +121,10 @@ void main() {
     expect(find.text('livre'), findsOneWidget);
     expect(find.text('bouteille'), findsOneWidget);
     expect(find.text('aliment'), findsOneWidget);
+    expect(find.text('objet'), findsOneWidget);
     // Logo de l'application (l'étagère) en haut du menu.
     expect(find.byType(IconeApp), findsOneWidget);
-    expect(find.text('0'), findsNWidgets(4));
+    expect(find.text('0'), findsNWidgets(5));
   });
 
   testWidgets('vue d\'ensemble : compteurs et accès par les tuiles', (
@@ -154,7 +155,7 @@ void main() {
     await ouvrir(tester, Section.bibliotheque);
     expect(find.textContaining('Aucun livre'), findsOneWidget);
     await ouvrir(tester, Section.bazar);
-    expect(find.text('Bientôt disponible.'), findsOneWidget);
+    expect(find.textContaining('Rien dans le bazar'), findsOneWidget);
     expect(find.text('Contact'), findsNothing); // rubrique retirée
     await ouvrir(tester, Section.aPropos);
     expect(find.text('My Tiny Mess'), findsWidgets);
