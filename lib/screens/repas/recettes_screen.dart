@@ -301,9 +301,18 @@ class _Carnet extends StatelessWidget {
                       r.modifiable ? Icons.edit_note : Icons.menu_book_outlined,
                     ),
                     title: Text(r.nom),
+                    trailing: c.recettes.estFavorite(r.id)
+                        ? const Icon(
+                            Icons.star,
+                            color: Color(0xFFE5A23A),
+                            semanticLabel: 'Favorite',
+                          )
+                        : null,
                     subtitle: Text(
                       [
                         if (r.modifiable) 'Ma recette',
+                        if (c.recettes.suivi(r.id).fois > 0)
+                          'Faite ${c.recettes.suivi(r.id).fois} fois',
                         ...r.styles.map((s) => s.libelle),
                         if (r.minutes != null) '${r.minutes} min',
                       ].join(' · '),

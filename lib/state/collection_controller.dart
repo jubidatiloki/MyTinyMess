@@ -16,6 +16,10 @@ abstract class CollectionController<T> extends ChangeNotifier {
   Map<String, dynamic> versJson(T element);
   String idDe(T element);
 
+  /// Dépôt (pour les contrôleurs qui enregistrent aussi une autre clé).
+  @protected
+  Depot get depot => _depot;
+
   List<T> get elements => List.unmodifiable(_elements);
   bool get charge => _charge;
 

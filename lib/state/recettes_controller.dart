@@ -92,6 +92,10 @@ class RecettesController extends CollectionController<Recette> {
   static const cle = 'recettes';
   static const fichier = 'assets/data/recettes.json';
 
+  /// Favoris et recettes réalisées (toutes recettes, intégrées comprises).
+  static const cleSuivi = 'suiviRecettes';
+  Map<String, SuiviRecette> _suivi = {};
+
   final Future<List<Recette>> Function() _chargerIntegrees;
   List<Recette> _integrees = const [];
 
@@ -120,10 +124,38 @@ class RecettesController extends CollectionController<Recette> {
     } catch (_) {
       _integrees = const []; // carnet intégré illisible : on continue
     }
+    _suivi = {
+      for (final j in await depot.lire(cleSuivi))
+        j['id'] as String: SuiviRecette.fromJson(j),
+    };
     await super.charger();
   }
 
   List<Recette> get integrees => List.unmodifiable(_integrees);
+
+  SuiviRecette suivi(String id) => _suivi[id] ?? SuiviRecette(id: id);
+  bool estFavorite(String id) => suivi(id).favori;
+
+  Future<void> basculerFavori(String id) =>
+      _changerSuivi(suivi(id).avec(favori: !estFavorite(id)));
+
+  /// « Je l'ai faite » : une fois de plus, aujourd'hui.
+  Future<void> marquerFaite(String id, [DateTime? jour]) {
+    final s = suivi(id);
+    return _changerSuivi(
+      s.avec(fois: s.fois + 1, derniere: jour ?? DateTime.now()),
+    );
+  }
+
+  Future<void> _changerSuivi(SuiviRecette s) async {
+    if (s.vide) {
+      _suivi.remove(s.id);
+    } else {
+      _suivi[s.id] = s;
+    }
+    notifyListeners();
+    await depot.ecrire(cleSuivi, [for (final v in _suivi.values) v.toJson()]);
+  }
 
   /// Carnet complet : intégrées puis personnelles, triées par nom.
   List<Recette> get toutes =>
@@ -149,9 +181,10 @@ class RecettesController extends CollectionController<Recette> {
     return copie;
   }
 
+  /// Recettes du carnet (favorites d'abord, puis par nom).
   List<Recette> rechercher({String texte = '', StyleRecette? style}) {
     final t = normaliser(texte.trim());
-    return toutes.where((r) {
+    final liste = toutes.where((r) {
       if (style != null && !r.styles.contains(style)) {
         return false;
       }
@@ -162,6 +195,11 @@ class RecettesController extends CollectionController<Recette> {
         [r.nom, ...r.ingredients.map((i) => i.nom)].join(' '),
       ).contains(t);
     }).toList();
+    // Tri stable : l'ordre alphabétique est gardé dans chaque groupe.
+    return [
+      ...liste.where((r) => estFavorite(r.id)),
+      ...liste.where((r) => !estFavorite(r.id)),
+    ];
   }
 
   Suggestion analyser(Recette r, Iterable<String> nomsFrigo) {

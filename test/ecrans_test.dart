@@ -233,6 +233,8 @@ void main() {
       100,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Aucun'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Aucun'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Étagère 1').last);

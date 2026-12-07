@@ -94,6 +94,8 @@ class AdresseDetailScreen extends StatelessWidget {
             'Anniversaire',
             anniversaireEnLettres(a.anniversaire!),
           ),
+        if (a.idees != null)
+          _ligne(context, Icons.card_giftcard, 'Idées de cadeaux', a.idees!),
         if (a.quand != null)
           _ligne(context, Icons.schedule, 'Horaires ou dates', a.quand!),
         if (a.recommandePar != null)

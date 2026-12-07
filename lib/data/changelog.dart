@@ -35,6 +35,46 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.22.0', '07/12/2026', [
+    Nouveaute(
+      _a,
+      'Vue d\'ensemble : les anniversaires du jour dans la carte '
+      '« Aujourd\'hui ».',
+    ),
+    Nouveaute(
+      _a,
+      'Liste de courses rangée par rayon (catégorie de l\'aliment dans le frigo).',
+    ),
+    Nouveaute(
+      _a,
+      'Cave : vins à boire en priorité (filtre « À boire » et alerte dans la vue d\'ensemble).',
+    ),
+    Nouveaute(
+      _a,
+      'Recettes : favorites en tête du carnet, bouton « Je l\'ai faite » et quantités adaptées au nombre de personnes.',
+    ),
+    Nouveaute(
+      _a,
+      'Agenda : événements qui se répètent (chaque semaine, mois ou année) ; une chose à faire répétée se coche jour par jour.',
+    ),
+    Nouveaute(_a, 'Agenda : choses à faire sans date, en haut de l\'agenda.'),
+    Nouveaute(
+      _a,
+      'Bibliothèque : date de retour d\'un prêt (signalé en retard), série et tome (tomes manquants), livres lus dans l\'année et objectif de lecture (Préférences).',
+    ),
+    Nouveaute(
+      _a,
+      'Recherche partout (loupe de la vue d\'ensemble) : livres, vins, aliments, adresses et recettes.',
+    ),
+    Nouveaute(
+      _a,
+      'Sauvegarde dans un fichier et restauration (Préférences › Sauvegarde), même sans compte.',
+    ),
+    Nouveaute(
+      _a,
+      'Annuaire : idées de cadeaux d\'une personne, rappelées dans la vue d\'ensemble 7 jours avant son anniversaire.',
+    ),
+  ]),
   VersionApp('0.21.0', '07/12/2026', [
     Nouveaute(
       _a,

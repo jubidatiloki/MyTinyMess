@@ -1,11 +1,36 @@
 import 'package:flutter/material.dart';
 
 import '../../models/agenda.dart';
+import '../../state/collection_controller.dart';
 import '../../state/cuisine.dart';
 import '../../theme.dart';
 import '../../widgets/communs.dart';
+import '../../widgets/icones_aliments.dart';
 import '../../widgets/page.dart';
 import '../repas/actions_repas.dart';
+
+/// Rayon des articles dont l'aliment n'est pas connu du frigo.
+const rayonDivers = 'Divers';
+
+/// Articles regroupés par rayon, par ordre alphabétique, « Divers » en
+/// dernier.
+Map<String, List<ArticleCourses>> rayons(
+  Iterable<ArticleCourses> articles,
+  String? Function(String nom) categorieDe,
+) {
+  final groupes = <String, List<ArticleCourses>>{};
+  for (final a in articles) {
+    (groupes[categorieDe(a.nom) ?? rayonDivers] ??= []).add(a);
+  }
+  final noms = groupes.keys.toList()
+    ..sort((a, b) {
+      if ((a == rayonDivers) != (b == rayonDivers)) {
+        return a == rayonDivers ? 1 : -1;
+      }
+      return normaliser(a).compareTo(normaliser(b));
+    });
+  return {for (final n in noms) n: groupes[n]!};
+}
 
 /// Rubrique « Liste de courses ».
 class CoursesScreen extends StatefulWidget {
@@ -105,8 +130,38 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 ),
               if (aAcheter.isNotEmpty) ...[
                 const TitreSection('À acheter'),
-                for (final a in aAcheter)
-                  _Article(article: a, cuisine: widget.cuisine),
+                // Rangés par rayon (catégorie de l'aliment dans le frigo).
+                for (final MapEntry(key: rayon, value: articles) in rayons(
+                  aAcheter,
+                  widget.cuisine.frigo.categorieDe,
+                ).entries) ...[
+                  Padding(
+                    key: Key('rayon-$rayon'),
+                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+                    child: Row(
+                      children: [
+                        Icon(
+                          rayon == rayonDivers
+                              ? Icons.shopping_basket_outlined
+                              : styleCategorie(rayon).icone,
+                          size: 18,
+                          color: rayon == rayonDivers
+                              ? null
+                              : styleCategorie(rayon).couleur,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            rayon,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (final a in articles)
+                    _Article(article: a, cuisine: widget.cuisine),
+                ],
               ],
               if (achetes.isNotEmpty) ...[
                 const TitreSection('Dans le panier'),

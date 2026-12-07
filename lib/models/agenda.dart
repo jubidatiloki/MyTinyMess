@@ -21,6 +21,17 @@ enum TypeEvenement {
   final String exemples;
 }
 
+/// Répétition d'un événement.
+enum Repetition {
+  aucune('Une seule fois'),
+  semaine('Chaque semaine'),
+  mois('Chaque mois'),
+  annee('Chaque année');
+
+  const Repetition(this.libelle);
+  final String libelle;
+}
+
 /// Filtre de l'agenda : tout, les repas, ou une sorte d'événement.
 enum FiltreAgenda {
   tout('Tout', null),
@@ -54,14 +65,66 @@ class Evenement {
     this.notes = '',
     this.type = TypeEvenement.evenement,
     this.fait = false,
+    this.repetition = Repetition.aucune,
+    this.sansDate = false,
+    this.faits = const {},
   });
 
   final String id;
   final String titre;
   final TypeEvenement type;
 
-  /// Chose à faire cochée (faite).
+  /// Chose à faire cochée (faite) ; pour une chose à faire qui se répète,
+  /// voir [faits].
   final bool fait;
+
+  final Repetition repetition;
+
+  /// Chose à faire sans date (liste à part, en haut de l'agenda).
+  final bool sansDate;
+
+  /// Jours où une chose à faire répétée a été faite.
+  final Set<DateTime> faits;
+
+  /// L'événement a-t-il lieu ce jour-là (répétitions comprises) ?
+  bool tombeLe(DateTime jour) {
+    if (sansDate) {
+      return false;
+    }
+    final j = jourDe(jour);
+    final d = jourDe(date);
+    if (j == d) {
+      return true;
+    }
+    if (j.isBefore(d)) {
+      return false;
+    }
+    switch (repetition) {
+      case Repetition.aucune:
+        return false;
+      case Repetition.semaine:
+        // Écart en jours calculé en UTC (pas de changement d'heure).
+        final ecart = DateTime.utc(
+          j.year,
+          j.month,
+          j.day,
+        ).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
+        return ecart % 7 == 0;
+      case Repetition.mois:
+        // Le 31 tombe le dernier jour des mois plus courts.
+        final dernier = DateTime(j.year, j.month + 1, 0).day;
+        return j.day == (d.day > dernier ? dernier : d.day);
+      case Repetition.annee:
+        final dernier = DateTime(j.year, d.month + 1, 0).day;
+        return j.month == d.month &&
+            j.day == (d.day > dernier ? dernier : d.day);
+    }
+  }
+
+  /// Cochée ce jour-là ?
+  bool faitLe(DateTime? jour) => repetition == Repetition.aucune || jour == null
+      ? fait
+      : faits.contains(jourDe(jour));
 
   /// Jour de l'événement (l'heure éventuelle est dans [heure]).
   final DateTime date;
@@ -78,17 +141,32 @@ class Evenement {
     'notes': notes,
     'type': type.name,
     if (fait) 'fait': true,
+    if (repetition != Repetition.aucune) 'repetition': repetition.name,
+    if (sansDate) 'sansDate': true,
+    if (faits.isNotEmpty)
+      'faits': [for (final f in faits) jourDe(f).toIso8601String()],
   };
 
-  Evenement avecFait(bool f) => Evenement(
-    id: id,
-    titre: titre,
-    date: date,
-    heure: heure,
-    notes: notes,
-    type: type,
-    fait: f,
-  );
+  /// Coche ou décoche ([jour] : l'occurrence d'une chose à faire répétée).
+  Evenement avecFait(bool f, [DateTime? jour]) {
+    final repetee = repetition != Repetition.aucune && jour != null;
+    final nouveaux = {...faits};
+    if (repetee) {
+      f ? nouveaux.add(jourDe(jour)) : nouveaux.remove(jourDe(jour));
+    }
+    return Evenement(
+      id: id,
+      titre: titre,
+      date: date,
+      heure: heure,
+      notes: notes,
+      type: type,
+      fait: repetee ? fait : f,
+      repetition: repetition,
+      sansDate: sansDate,
+      faits: nouveaux,
+    );
+  }
 
   factory Evenement.fromJson(Map<String, dynamic> json) => Evenement(
     id: json['id'] as String,
@@ -102,6 +180,15 @@ class Evenement {
       orElse: () => TypeEvenement.evenement,
     ),
     fait: json['fait'] as bool? ?? false,
+    repetition: Repetition.values.firstWhere(
+      (r) => r.name == json['repetition'],
+      orElse: () => Repetition.aucune,
+    ),
+    sansDate: json['sansDate'] as bool? ?? false,
+    faits: {
+      for (final f in (json['faits'] as List?) ?? const [])
+        ?DateTime.tryParse(f as String),
+    },
   );
 }
 

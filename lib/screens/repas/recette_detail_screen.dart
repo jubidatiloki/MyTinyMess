@@ -11,7 +11,7 @@ import 'formulaire_recette_screen.dart';
 
 /// Fiche d'une recette : ingrédients (présents ou non dans le frigo),
 /// préparation, et actions (prévoir, courses, ajouter au carnet).
-class RecetteDetailScreen extends StatelessWidget {
+class RecetteDetailScreen extends StatefulWidget {
   const RecetteDetailScreen({
     super.key,
     required this.cuisine,
@@ -20,6 +20,30 @@ class RecetteDetailScreen extends StatelessWidget {
 
   final Cuisine cuisine;
   final Recette recette;
+
+  @override
+  State<RecetteDetailScreen> createState() => _RecetteDetailScreenState();
+}
+
+class _RecetteDetailScreenState extends State<RecetteDetailScreen> {
+  Cuisine get cuisine => widget.cuisine;
+  Recette get recette => widget.recette;
+
+  /// Nombre de personnes choisi (null : celui de la recette).
+  int? _personnes;
+
+  Future<void> _faite() async {
+    await cuisine.recettes.marquerFaite(recette.id);
+    if (mounted) {
+      final n = cuisine.recettes.suivi(recette.id).fois;
+      await informer(
+        context,
+        n == 1
+            ? 'Bravo ! Première fois pour « ${recette.nom} ».'
+            : 'Bravo ! « ${recette.nom} » faite $n fois.',
+      );
+    }
+  }
 
   Future<void> _ajouterAuCarnet(BuildContext context) async {
     await cuisine.recettes.ajouterAuCarnet(recette);
@@ -56,6 +80,11 @@ class RecetteDetailScreen extends StatelessWidget {
             if (a.enStock) a.nom,
         ];
         final s = cuisine.recettes.analyser(r, noms);
+        final suivi = cuisine.recettes.suivi(recette.id);
+        final personnes = _personnes ?? r.personnes;
+        final facteur = r.personnes == null || personnes == null
+            ? 1.0
+            : personnes / r.personnes!;
         final etapes = r.etapes
             .split('\n')
             .map((e) => e.trim())
@@ -65,6 +94,18 @@ class RecetteDetailScreen extends StatelessWidget {
           appBar: AppBar(
             title: TitreLong(r.nom),
             actions: [
+              if (r.source != SourceRecette.enLigne)
+                IconButton(
+                  key: const Key('favori-recette'),
+                  tooltip: suivi.favori
+                      ? 'Retirer des favoris'
+                      : 'Ajouter aux favoris',
+                  icon: Icon(
+                    suivi.favori ? Icons.star : Icons.star_border,
+                    color: suivi.favori ? const Color(0xFFE5A23A) : null,
+                  ),
+                  onPressed: () => cuisine.recettes.basculerFavori(r.id),
+                ),
               if (r.modifiable) ...[
                 IconButton(
                   tooltip: 'Modifier',
@@ -106,15 +147,49 @@ class RecetteDetailScreen extends StatelessWidget {
                       avatar: const Icon(Icons.timer_outlined, size: 18),
                       label: Text('${r.minutes} min'),
                     ),
-                  if (r.personnes != null)
+                  if (suivi.fois > 0)
                     Chip(
-                      avatar: const Icon(Icons.people_outline, size: 18),
-                      label: Text('${r.personnes} pers.'),
+                      key: const Key('recette-faite'),
+                      avatar: const Icon(Icons.check, size: 18),
+                      label: Text(
+                        'Faite ${suivi.fois} fois'
+                        '${suivi.derniere == null ? '' : ' · ${jourCourt(suivi.derniere!)}'}',
+                      ),
                     ),
                   if (r.source == SourceRecette.enLigne)
                     const Chip(label: Text('En ligne (en anglais)')),
                 ],
               ),
+              if (r.personnes != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.people_outline),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Pour $personnes personne${personnes! > 1 ? 's' : ''}',
+                          key: const Key('personnes-recette'),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Une personne de moins',
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: personnes > 1
+                            ? () => setState(() => _personnes = personnes - 1)
+                            : null,
+                      ),
+                      IconButton(
+                        tooltip: 'Une personne de plus',
+                        icon: const Icon(Icons.add_circle_outline),
+                        onPressed: personnes < 50
+                            ? () => setState(() => _personnes = personnes + 1)
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
               const TitreSection('Ingrédients'),
               Card(
                 child: Column(
@@ -134,7 +209,12 @@ class RecetteDetailScreen extends StatelessWidget {
                               ? vertOdv
                               : const Color(0xFFE5A23A),
                         ),
-                        title: Text(i.libelle),
+                        title: Text(
+                          Ingredient(
+                            nom: i.nom,
+                            quantite: quantiteAjustee(i.quantite, facteur),
+                          ).libelle,
+                        ),
                         subtitle: i.placard
                             ? const Text('Placard')
                             : s.disponibles.contains(i)
@@ -149,6 +229,13 @@ class RecetteDetailScreen extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  if (r.source != SourceRecette.enLigne)
+                    FilledButton.tonalIcon(
+                      key: const Key('recette-je-l-ai-faite'),
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: const Text('Je l\'ai faite'),
+                      onPressed: _faite,
+                    ),
                   FilledButton.tonalIcon(
                     key: const Key('prevoir-recette'),
                     icon: const Icon(Icons.event_available_outlined),

@@ -26,6 +26,7 @@ class PreferencesController extends ChangeNotifier {
   bool _agendaCalendrier = false;
   bool _epuisesVisibles = true;
   bool _joursFeries = true;
+  int? _objectifLecture;
   Set<String> _replies = {};
   Set<String> _rubriquesCachees = {};
 
@@ -66,6 +67,9 @@ class PreferencesController extends ChangeNotifier {
   /// Jours fériés affichés dans l'agenda.
   bool get joursFeries => _joursFeries;
 
+  /// Nombre de livres à lire dans l'année (null : pas d'objectif).
+  int? get objectifLecture => _objectifLecture;
+
   /// Groupes d'emplacements repliés sur la vue d'ensemble : nom du type
   /// (« cave ») ou identifiant d'un emplacement.
   Set<String> get replies => Set.unmodifiable(_replies);
@@ -86,6 +90,7 @@ class PreferencesController extends ChangeNotifier {
       _agendaCalendrier = p['agendaCalendrier'] as bool? ?? false;
       _epuisesVisibles = p['epuisesVisibles'] as bool? ?? true;
       _joursFeries = p['joursFeries'] as bool? ?? true;
+      _objectifLecture = (p['objectifLecture'] as num?)?.toInt();
       _rubriquesCachees = {
         ...?(p['rubriquesCachees'] as List?)?.cast<String>(),
       };
@@ -111,6 +116,11 @@ class PreferencesController extends ChangeNotifier {
 
   Future<void> changerAgendaCalendrier(bool calendrier) async {
     _agendaCalendrier = calendrier;
+    await _sauver();
+  }
+
+  Future<void> changerObjectifLecture(int? objectif) async {
+    _objectifLecture = objectif == null || objectif <= 0 ? null : objectif;
     await _sauver();
   }
 
@@ -146,6 +156,7 @@ class PreferencesController extends ChangeNotifier {
         'agendaCalendrier': _agendaCalendrier,
         'epuisesVisibles': _epuisesVisibles,
         'joursFeries': _joursFeries,
+        'objectifLecture': ?_objectifLecture,
         'rubriquesCachees': _rubriquesCachees.toList(),
         'replies': _replies.toList(),
       },

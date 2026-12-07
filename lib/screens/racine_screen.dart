@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../data/liens.dart';
+import '../data/sauvegarde.dart';
 import '../data/partage_adresse.dart';
 import '../data/recherche_isbn.dart';
+import '../models/adresse.dart';
+import '../models/aliment.dart';
+import '../models/bouteille.dart';
+import '../models/livre.dart';
+import '../models/recette.dart';
 import '../models/section.dart';
 import '../state/annuaire_controller.dart';
 import '../state/bibliotheque_controller.dart';
@@ -18,15 +24,19 @@ import '../widgets/menu_lateral.dart';
 import 'agenda/agenda_screen.dart';
 import 'annuaire/adresse_detail_screen.dart';
 import 'annuaire/annuaire_screen.dart';
+import 'bibliotheque/formulaire_livre_screen.dart';
 import 'bibliotheque/liste_livres_screen.dart';
 import 'bibliotheque/scanner_isbn_screen.dart';
+import 'cave/formulaire_bouteille_screen.dart';
 import 'cave/liste_bouteilles_screen.dart';
 import 'courses/courses_screen.dart';
+import 'frigo/formulaire_aliment_screen.dart';
 import 'frigo/liste_aliments_screen.dart';
 import 'lieux_screen.dart';
 import 'pages_simples.dart';
 import 'nouveautes_screen.dart';
 import 'preferences_screen.dart';
+import 'recherche_screen.dart';
 import 'repas/recettes_screen.dart';
 import 'tableau_de_bord_screen.dart';
 
@@ -46,6 +56,7 @@ class RacineScreen extends StatefulWidget {
     required this.ouvrirLien,
     required this.partager,
     this.synchro,
+    this.sauvegarde,
     this.rechercheIsbn,
     this.scannerIsbn,
   });
@@ -71,6 +82,9 @@ class RacineScreen extends StatefulWidget {
   final OuvrirLien ouvrirLien;
   final Partager partager;
 
+  /// Sauvegarde et restauration dans un fichier.
+  final Sauvegarde? sauvegarde;
+
   /// Compte en ligne et synchronisation.
   final SynchroController? synchro;
 
@@ -89,6 +103,59 @@ class _RacineScreenState extends State<RacineScreen> {
 
   void _gererLieux() => _ouvrir(Section.emplacements);
 
+  /// Recherche dans toute l'application.
+  void _rechercher() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => RechercheScreen(
+        bibliotheque: widget.bibliotheque,
+        cave: widget.cave,
+        cuisine: widget.cuisine,
+        annuaire: widget.annuaire,
+        ouvrir: _ouvrirElement,
+      ),
+    ),
+  );
+
+  /// Fiche d'un élément trouvé par la recherche.
+  void _ouvrirElement(BuildContext context, Object element) {
+    if (element is Recette) {
+      ouvrirRecette(context, widget.cuisine, element);
+      return;
+    }
+    final Widget ecran = switch (element) {
+      Livre l => FormulaireLivreScreen(
+        controller: widget.bibliotheque,
+        lieux: widget.lieux,
+        livre: l,
+        recherche: widget.rechercheIsbn,
+        scanner: widget.scannerIsbn,
+      ),
+      Bouteille b => FormulaireBouteilleScreen(
+        controller: widget.cave,
+        lieux: widget.lieux,
+        types: widget.types,
+        bouteille: b,
+        annuaire: widget.annuaire,
+        ouvrirLien: widget.ouvrirLien,
+        partager: widget.partager,
+      ),
+      Aliment a => FormulaireAlimentScreen(
+        controller: widget.frigo,
+        lieux: widget.lieux,
+        aliment: a,
+      ),
+      Adresse a => AdresseDetailScreen(
+        annuaire: widget.annuaire,
+        id: a.id,
+        ouvrirLien: widget.ouvrirLien,
+        partager: widget.partager,
+      ),
+      _ => const SizedBox.shrink(),
+    };
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ecran));
+  }
+
   /// Rubrique affichée : la vue d'ensemble si celle choisie a été cachée.
   Section get _affichee =>
       widget.preferences.estVisible(_section) ? _section : Section.accueil;
@@ -103,6 +170,7 @@ class _RacineScreenState extends State<RacineScreen> {
       frigo: widget.frigo,
       lieux: widget.lieux,
       onOuvrir: _ouvrir,
+      onRechercher: _rechercher,
       menu: menu,
     ),
     Section.bibliotheque => ListeLivresScreen(
@@ -112,6 +180,7 @@ class _RacineScreenState extends State<RacineScreen> {
       onGererLieux: _gererLieux,
       recherche: widget.rechercheIsbn,
       scanner: widget.scannerIsbn,
+      preferences: widget.preferences,
     ),
     Section.cave => ListeBouteillesScreen(
       controller: widget.cave,
@@ -176,6 +245,7 @@ class _RacineScreenState extends State<RacineScreen> {
       frigo: widget.frigo,
       synchro: widget.synchro,
       ouvrirLien: widget.ouvrirLien,
+      sauvegarde: widget.sauvegarde,
       menu: menu,
     ),
     Section.nouveautes => NouveautesScreen(menu: menu),

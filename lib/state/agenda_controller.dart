@@ -23,15 +23,25 @@ class EvenementsController extends CollectionController<Evenement> {
   /// Événements d'un jour, triés par heure (journée entière d'abord).
   List<Evenement> du(DateTime jour) {
     final j = jourDe(jour);
-    return elements.where((e) => jourDe(e.date) == j).toList()
+    return elements.where((e) => e.tombeLe(j)).toList()
       ..sort((a, b) => (a.heure ?? '').compareTo(b.heure ?? ''));
   }
 
-  /// Coche ou décoche une chose à faire.
-  Future<void> basculerFait(String id) async {
+  /// Choses à faire sans date : pas faites d'abord, puis par titre.
+  List<Evenement> get sansDate =>
+      elements.where((e) => e.sansDate).toList()..sort((a, b) {
+        if (a.fait != b.fait) {
+          return a.fait ? 1 : -1;
+        }
+        return a.titre.toLowerCase().compareTo(b.titre.toLowerCase());
+      });
+
+  /// Coche ou décoche une chose à faire ([jour] : l'occurrence d'une chose
+  /// à faire répétée).
+  Future<void> basculerFait(String id, [DateTime? jour]) async {
     final e = parId(id);
     if (e != null) {
-      await enregistrer(e.avecFait(!e.fait));
+      await enregistrer(e.avecFait(!e.faitLe(jour), jour));
     }
   }
 }

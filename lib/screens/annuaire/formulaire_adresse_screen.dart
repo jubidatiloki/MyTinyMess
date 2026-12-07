@@ -41,6 +41,7 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
   late final _quand = TextEditingController(text: _a?.quand);
   late final _recommandePar = TextEditingController(text: _a?.recommandePar);
   late final _avis = TextEditingController(text: _a?.avis);
+  late final _idees = TextEditingController(text: _a?.idees);
   late final _anniversaire = TextEditingController(
     text: _a?.anniversaire?.toString(),
   );
@@ -62,6 +63,7 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
       _avis,
       _etiquettes,
       _anniversaire,
+      _idees,
     ]) {
       c.dispose();
     }
@@ -90,6 +92,7 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
         anniversaire: _type == TypeAdresse.personne
             ? Anniversaire.lire(_anniversaire.text)
             : null,
+        idees: _type == TypeAdresse.personne ? texteOuNull(_idees.text) : null,
       ),
     );
     if (mounted) {
@@ -187,6 +190,15 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
                 verifier: (v) => v.isEmpty || Anniversaire.lire(v) != null
                     ? null
                     : 'Date non valable (jour/mois ou jour/mois/année)',
+              ),
+            if (_type == TypeAdresse.personne)
+              _champ(
+                'idees',
+                _idees,
+                'Idées de cadeaux',
+                indice: 'Rappelées à l\'approche de son anniversaire',
+                icone: Icons.card_giftcard,
+                lignes: 2,
               ),
             _champ(
               'description',

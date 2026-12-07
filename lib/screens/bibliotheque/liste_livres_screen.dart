@@ -5,6 +5,7 @@ import '../../models/lieu.dart';
 import '../../models/livre.dart';
 import '../../state/bibliotheque_controller.dart';
 import '../../state/lieux_controller.dart';
+import '../../state/preferences_controller.dart';
 import '../../widgets/communs.dart';
 import '../../widgets/lieux.dart';
 import '../../widgets/page.dart';
@@ -20,9 +21,13 @@ class ListeLivresScreen extends StatefulWidget {
     this.onGererLieux,
     this.recherche,
     this.scanner,
+    this.preferences,
   });
 
   final BibliothequeController controller;
+
+  /// Objectif de lecture de l'année (affiché dans l'en-tête).
+  final PreferencesController? preferences;
 
   /// Emplacements personnalisés (communs avec la cave).
   final LieuxController lieux;
@@ -78,15 +83,22 @@ class _ListeLivresScreenState extends State<ListeLivresScreen> {
     return PageOdv(
       titre: 'Ma bibliothèque',
       titreWidget: ListenableBuilder(
-        listenable: widget.controller,
+        listenable: Listenable.merge([widget.controller, ?widget.preferences]),
         builder: (context, _) {
           final n = widget.controller.nombreLivres;
           final s = widget.controller.nombreSouhaits;
+          final annee = DateTime.now().year;
+          final lus = widget.controller.nombreLusEn(annee);
+          final objectif = widget.preferences?.objectifLecture;
           return TitrePage(
             titre: 'Ma bibliothèque',
             sousTitre: [
               '$n livre${n > 1 ? 's' : ''}',
               if (s > 0) '$s en liste de souhaits',
+              if (objectif != null)
+                '$lus/$objectif lu${lus > 1 ? 's' : ''} en $annee'
+              else if (lus > 0)
+                '$lus lu${lus > 1 ? 's' : ''} en $annee',
             ].join(' · '),
           );
         },
@@ -198,6 +210,10 @@ class _LigneLivre extends StatelessWidget {
   Widget build(BuildContext context) {
     final details = [
       if (livre.auteur.isNotEmpty) livre.auteur,
+      if (livre.serie != null)
+        livre.tome == null
+            ? livre.serie!
+            : '${livre.serie} · tome ${livre.tome}',
       livre.statut.libelle,
     ].join(' · ');
     return CarteLigne(
@@ -213,6 +229,16 @@ class _LigneLivre extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(details),
+          if (!livre.estChezMoi && livre.dateRetour != null)
+            Text(
+              livre.enRetard()
+                  ? 'En retard : à rendre le ${formaterDate(livre.dateRetour!)}'
+                  : 'À rendre le ${formaterDate(livre.dateRetour!)}',
+              key: Key('retour-${livre.id}'),
+              style: TextStyle(
+                color: livre.enRetard() ? const Color(0xFFE05A4F) : null,
+              ),
+            ),
           if (emplacement != null)
             Row(
               children: [

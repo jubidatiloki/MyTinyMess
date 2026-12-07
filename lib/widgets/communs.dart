@@ -88,6 +88,40 @@ Future<bool> confirmer(BuildContext context, String question) async {
   return reponse ?? false;
 }
 
+/// Demande un nombre entier ; vide ou 0 → 0 (« aucun »), annulé → null.
+Future<int?> demanderNombre(
+  BuildContext context, {
+  required String titre,
+  int? valeur,
+}) {
+  final champ = TextEditingController(text: valeur?.toString() ?? '');
+  return showDialog<int>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(titre),
+      content: TextField(
+        key: const Key('champ-nombre'),
+        controller: champ,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(hintText: 'Vide : aucun'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          key: const Key('valider-nombre'),
+          onPressed: () =>
+              Navigator.pop(context, int.tryParse(champ.text.trim()) ?? 0),
+          child: const Text('Valider'),
+        ),
+      ],
+    ),
+  );
+}
+
 const _jours = [
   'lundi',
   'mardi',

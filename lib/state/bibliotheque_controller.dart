@@ -35,6 +35,47 @@ class BibliothequeController extends CollectionController<Livre> {
   /// Emplacements personnalisés (communs avec la cave).
   LieuxController? lieux;
 
+  /// Livres marqués « Lu » cette année-là.
+  int nombreLusEn(int annee) => elements
+      .where((l) => l.statut == StatutLecture.lu && l.dateLu?.year == annee)
+      .length;
+
+  /// Séries connues (pour la saisie), par ordre alphabétique.
+  List<String> get series {
+    final vues = <String, String>{};
+    for (final l in elements) {
+      final s = l.serie?.trim();
+      if (s != null && s.isNotEmpty) {
+        vues.putIfAbsent(normaliser(s), () => s);
+      }
+    }
+    return vues.values.toList()
+      ..sort((a, b) => normaliser(a).compareTo(normaliser(b)));
+  }
+
+  /// Tomes présents d'une série (hors liste de souhaits) et ceux qui
+  /// manquent entre le premier et le dernier.
+  ({List<int> presents, List<int> manquants}) tomes(String serie) {
+    final n = normaliser(serie.trim());
+    final presents = {
+      for (final l in elements)
+        if (!l.estSouhait &&
+            l.tome != null &&
+            normaliser(l.serie?.trim() ?? '') == n)
+          l.tome!,
+    }.toList()..sort();
+    if (presents.isEmpty) {
+      return (presents: const [], manquants: const []);
+    }
+    return (
+      presents: presents,
+      manquants: [
+        for (var t = 1; t < presents.last; t++)
+          if (!presents.contains(t)) t,
+      ],
+    );
+  }
+
   /// Livres possédés (hors liste de souhaits).
   int get nombreLivres => elements.where((l) => !l.estSouhait).length;
 

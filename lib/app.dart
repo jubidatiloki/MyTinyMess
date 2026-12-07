@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'data/cles.dart';
 import 'data/depot.dart';
 import 'data/liens.dart';
 import 'data/partage_adresse.dart';
 import 'data/recherche_isbn.dart';
 import 'data/recherche_recettes.dart';
+import 'data/sauvegarde.dart';
 import 'models/recette.dart';
 import 'screens/annuaire/reception_adresse.dart';
 import 'screens/bibliotheque/scanner_isbn_screen.dart';
@@ -39,7 +41,13 @@ class MyTinyMessApp extends StatefulWidget {
     this.partager = partagerNatif,
     this.liensRecus,
     this.synchro,
+    this.fichierEnregistrer = enregistrerFichier,
+    this.fichierChoisir = choisirFichier,
   });
+
+  /// Fichiers de sauvegarde (remplaçables dans les tests).
+  final EnregistrerFichier fichierEnregistrer;
+  final ChoisirFichier fichierChoisir;
 
   final Depot depot;
 
@@ -147,6 +155,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
         FrigoController.cle: _frigo.charger,
         CategoriesController.cle: _categories.charger,
         RecettesController.cle: _recettes.charger,
+        RecettesController.cleSuivi: _recettes.charger,
         CoursesController.cle: _courses.charger,
         RepasController.cle: _repas.charger,
         EvenementsController.cle: _evenements.charger,
@@ -178,6 +187,23 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       ouvrirLien: widget.ouvrirLien,
       partager: widget.partager,
     );
+  }
+
+  /// Relit toutes les listes (après la restauration d'une sauvegarde).
+  Future<void> _rechargerTout() async {
+    await _lieux.charger();
+    await Future.wait([
+      _bibliotheque.charger(),
+      _cave.charger(),
+      _types.charger(),
+      _categories.charger(),
+      _frigo.charger(),
+      _recettes.charger(),
+      _courses.charger(),
+      _repas.charger(),
+      _evenements.charger(),
+      _annuaire.charger(),
+    ]);
   }
 
   @override
@@ -232,6 +258,13 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
           ouvrirLien: widget.ouvrirLien,
           partager: widget.partager,
           synchro: widget.synchro,
+          sauvegarde: Sauvegarde(
+            depot: widget.depot,
+            cles: clesSynchronisees,
+            recharger: _rechargerTout,
+            enregistrer: widget.fichierEnregistrer,
+            choisir: widget.fichierChoisir,
+          ),
           rechercheIsbn: widget.rechercheIsbn ?? _rechercheIsbn,
           scannerIsbn:
               widget.scannerIsbn ??

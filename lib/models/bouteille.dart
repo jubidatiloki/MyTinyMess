@@ -124,6 +124,10 @@ class Bouteille {
 
   bool get enStock => quantite > 0;
 
+  /// En stock et à boire cette année ou l'an prochain (ou déjà trop tard).
+  bool aBoireVite(int annee) =>
+      enStock && aBoireAvant != null && aBoireAvant! <= annee + 1;
+
   /// Ajoute [n] bouteilles au stock (et note le mouvement).
   Bouteille ajouter(int n, {String? commentaire, DateTime? le}) {
     if (n <= 0) {

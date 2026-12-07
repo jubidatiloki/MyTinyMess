@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/liens.dart';
+import '../data/sauvegarde.dart';
+import 'repas/actions_repas.dart';
 import '../models/section.dart';
+import '../widgets/communs.dart';
 import '../state/categories_controller.dart';
 import '../state/cave_controller.dart';
 import '../state/frigo_controller.dart';
@@ -25,8 +28,11 @@ class PreferencesScreen extends StatelessWidget {
     required this.frigo,
     this.synchro,
     this.ouvrirLien,
+    this.sauvegarde,
     this.menu,
   });
+
+  final Sauvegarde? sauvegarde;
 
   final PreferencesController controller;
   final TypesBouteilleController types;
@@ -138,6 +144,32 @@ class PreferencesScreen extends StatelessWidget {
                 ),
               ],
             ),
+            const TitreSection('Bibliothèque'),
+            CarteGroupe(
+              enfants: [
+                ListTile(
+                  key: const Key('pref-objectif-lecture'),
+                  leading: const IconeCarree(Icons.flag_circle_outlined),
+                  title: const Text('Objectif de lecture'),
+                  subtitle: Text(
+                    controller.objectifLecture == null
+                        ? 'Aucun'
+                        : '${controller.objectifLecture} livres par an',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    final n = await demanderNombre(
+                      context,
+                      titre: 'Livres à lire par an',
+                      valeur: controller.objectifLecture,
+                    );
+                    if (n != null) {
+                      await controller.changerObjectifLecture(n);
+                    }
+                  },
+                ),
+              ],
+            ),
             const TitreSection('Agenda'),
             CarteGroupe(
               enfants: [
@@ -151,6 +183,31 @@ class PreferencesScreen extends StatelessWidget {
                 ),
               ],
             ),
+            if (sauvegarde != null) ...[
+              const TitreSection('Sauvegarde'),
+              CarteGroupe(
+                enfants: [
+                  ListTile(
+                    key: const Key('exporter-donnees'),
+                    leading: const IconeCarree(Icons.save_alt),
+                    title: const Text('Exporter mes données'),
+                    subtitle: const Text(
+                      'Un fichier avec tout le contenu de l\'application',
+                    ),
+                    onTap: () => _exporter(context, sauvegarde!),
+                  ),
+                  ListTile(
+                    key: const Key('restaurer-donnees'),
+                    leading: const IconeCarree(Icons.restore),
+                    title: const Text('Restaurer une sauvegarde'),
+                    subtitle: const Text(
+                      'Remplace les données de l\'appareil par celles du fichier',
+                    ),
+                    onTap: () => _restaurer(context, sauvegarde!),
+                  ),
+                ],
+              ),
+            ],
             const TitreSection('Navigation'),
             CarteGroupe(
               enfants: [
@@ -338,5 +395,53 @@ class _VignetteTheme extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> _exporter(BuildContext context, Sauvegarde s) async {
+  final maintenant = DateTime.now();
+  String deux(int n) => n.toString().padLeft(2, '0');
+  final nom =
+      'my_tiny_mess_${maintenant.year}-${deux(maintenant.month)}-'
+      '${deux(maintenant.day)}.json';
+  final octets = await exporterDonnees(s.depot, s.cles, le: maintenant);
+  final ok = await s.enregistrer(nom, octets);
+  if (ok && context.mounted) {
+    await informer(context, 'Sauvegarde enregistrée : « $nom ».');
+  }
+}
+
+Future<void> _restaurer(BuildContext context, Sauvegarde s) async {
+  final octets = await s.choisir();
+  if (octets == null || !context.mounted) {
+    return;
+  }
+  final ContenuSauvegarde contenu;
+  try {
+    contenu = lireSauvegarde(octets, s.cles);
+  } on SauvegardeInvalide catch (e) {
+    await informer(context, e.message);
+    return;
+  }
+  final date = contenu.date;
+  if (!context.mounted) {
+    return;
+  }
+  if (!await confirmer(
+    context,
+    'Remplacer toutes les données de l\'appareil par celles de la '
+    'sauvegarde${date == null ? '' : ' du ${formaterDate(date)}'} '
+    '(${contenu.nombreElements} éléments) ? Ce qui n\'est pas dans le '
+    'fichier sera perdu.',
+  )) {
+    return;
+  }
+  if (!context.mounted) {
+    return;
+  }
+  await appliquerSauvegarde(s.depot, contenu, s.cles);
+  await s.recharger();
+  if (context.mounted) {
+    await informer(context, 'Sauvegarde restaurée.');
   }
 }

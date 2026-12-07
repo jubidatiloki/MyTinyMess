@@ -22,6 +22,14 @@ class CaveController extends CollectionController<Bouteille> {
   /// Nombre total de bouteilles dans la cave.
   int get totalBouteilles => elements.fold(0, (s, b) => s + b.quantite);
 
+  /// Vins à boire en priorité (garde qui se termine), le plus pressé
+  /// d'abord.
+  List<Bouteille> aBoireEnPriorite([DateTime? aujourdhui]) {
+    final annee = (aujourdhui ?? DateTime.now()).year;
+    return elements.where((b) => b.aBoireVite(annee)).toList()
+      ..sort((a, b) => a.aBoireAvant!.compareTo(b.aBoireAvant!));
+  }
+
   /// Nombre de bouteilles de ce type (pour l'écran des types).
   int nombreDeType(String typeId) => elements
       .where((b) => b.typeId == typeId)
@@ -84,7 +92,9 @@ class CaveController extends CollectionController<Bouteille> {
     String? typeId,
     bool seulementEnStock = false,
     String? lieuId,
+    bool aBoire = false,
   }) {
+    final annee = DateTime.now().year;
     final t = normaliser(texte.trim());
     final dansLieu = lieuId == null
         ? null
@@ -94,6 +104,9 @@ class CaveController extends CollectionController<Bouteille> {
         return false;
       }
       if (seulementEnStock && !b.enStock) {
+        return false;
+      }
+      if (aBoire && !b.aBoireVite(annee)) {
         return false;
       }
       if (dansLieu != null && !dansLieu.contains(b.emplacement.lieuId)) {
@@ -117,6 +130,9 @@ class CaveController extends CollectionController<Bouteille> {
     resultat.sort((a, b) {
       if (a.enStock != b.enStock) {
         return a.enStock ? -1 : 1;
+      }
+      if (aBoire && a.aBoireAvant != b.aBoireAvant) {
+        return a.aBoireAvant!.compareTo(b.aBoireAvant!);
       }
       return normaliser(a.nom).compareTo(normaliser(b.nom));
     });

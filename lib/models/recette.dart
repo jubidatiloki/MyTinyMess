@@ -162,3 +162,82 @@ class Recette {
     image: json['image'] as String?,
   );
 }
+
+/// Ce que la maison retient d'une recette (aussi pour celles du carnet
+/// intégré) : favorite, nombre de fois réalisée, dernière fois.
+class SuiviRecette {
+  const SuiviRecette({
+    required this.id,
+    this.favori = false,
+    this.fois = 0,
+    this.derniere,
+  });
+
+  /// Identifiant de la recette.
+  final String id;
+  final bool favori;
+  final int fois;
+  final DateTime? derniere;
+
+  SuiviRecette avec({bool? favori, int? fois, DateTime? derniere}) =>
+      SuiviRecette(
+        id: id,
+        favori: favori ?? this.favori,
+        fois: fois ?? this.fois,
+        derniere: derniere ?? this.derniere,
+      );
+
+  bool get vide => !favori && fois == 0;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    if (favori) 'favori': true,
+    if (fois > 0) 'fois': fois,
+    if (derniere != null)
+      'derniere': DateTime(
+        derniere!.year,
+        derniere!.month,
+        derniere!.day,
+      ).toIso8601String(),
+  };
+
+  factory SuiviRecette.fromJson(Map<String, dynamic> json) => SuiviRecette(
+    id: json['id'] as String,
+    favori: json['favori'] as bool? ?? false,
+    fois: (json['fois'] as num?)?.toInt() ?? 0,
+    derniere: DateTime.tryParse(json['derniere'] as String? ?? ''),
+  );
+}
+
+/// Quantité adaptée au nombre de personnes : « 200 g » × 1,5 → « 300 g »,
+/// « 1/2 l » × 2 → « 1 l », « une pincée » × 2 → « 2 pincée ». Une quantité
+/// sans nombre (« quelques ») reste telle quelle.
+String? quantiteAjustee(String? quantite, double facteur) {
+  if (quantite == null || facteur == 1) {
+    return quantite;
+  }
+  final q = quantite.trim();
+  final m = RegExp(
+    r'^(\d+/\d+|\d+(?:[.,]\d+)?|une?\b)',
+    caseSensitive: false,
+  ).firstMatch(q);
+  if (m == null) {
+    return quantite;
+  }
+  final t = m[1]!.toLowerCase();
+  final double valeur;
+  if (t == 'un' || t == 'une') {
+    valeur = 1;
+  } else if (t.contains('/')) {
+    final [a, b] = t.split('/').map(int.parse).toList();
+    valeur = b == 0 ? 0 : a / b;
+  } else {
+    valeur = double.parse(t.replaceAll(',', '.'));
+  }
+  final r = valeur * facteur;
+  final arrondi = (r * 10).round() / 10;
+  final texte = arrondi == arrondi.roundToDouble()
+      ? arrondi.round().toString()
+      : arrondi.toStringAsFixed(1).replaceAll('.', ',');
+  return '$texte${q.substring(m.end)}';
+}

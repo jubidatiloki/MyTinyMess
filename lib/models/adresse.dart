@@ -35,6 +35,7 @@ class Adresse {
     this.etiquettes = const [],
     this.favori = false,
     this.anniversaire,
+    this.idees,
   });
 
   final String id;
@@ -65,6 +66,9 @@ class Adresse {
 
   /// Anniversaire d'une personne (affiché dans l'agenda chaque année).
   final Anniversaire? anniversaire;
+
+  /// Idées de cadeaux pour une personne (privé, jamais partagé).
+  final String? idees;
 
   Uri? get lienSite => lienWeb(site);
 
@@ -141,6 +145,7 @@ class Adresse {
     etiquettes: etiquettes,
     favori: f,
     anniversaire: anniversaire,
+    idees: idees,
   );
 
   Map<String, dynamic> toJson() => {
@@ -158,6 +163,7 @@ class Adresse {
     'etiquettes': etiquettes,
     'favori': favori,
     if (anniversaire != null) 'anniversaire': anniversaire.toString(),
+    'idees': ?idees,
   };
 
   factory Adresse.fromJson(Map<String, dynamic> json) => Adresse(
@@ -178,5 +184,6 @@ class Adresse {
     etiquettes: [...?(json['etiquettes'] as List?)?.cast<String>()],
     favori: json['favori'] as bool? ?? false,
     anniversaire: Anniversaire.lire(json['anniversaire'] as String?),
+    idees: json['idees'] as String?,
   );
 }

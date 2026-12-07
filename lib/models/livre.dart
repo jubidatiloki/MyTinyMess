@@ -50,6 +50,10 @@ class Livre {
     this.personne,
     this.datePret,
     this.lieuId,
+    this.dateRetour,
+    this.dateLu,
+    this.serie,
+    this.tome,
   });
 
   final String id;
@@ -74,6 +78,25 @@ class Livre {
   /// Emplacement personnalisé où le livre est rangé (voir `Lieu`).
   final String? lieuId;
 
+  /// Date de retour prévue d'un prêt.
+  final DateTime? dateRetour;
+
+  /// Jour où le livre a été marqué « Lu ».
+  final DateTime? dateLu;
+
+  /// Série (« Astérix ») et numéro du tome.
+  final String? serie;
+  final int? tome;
+
+  /// Prêt dont la date de retour est passée.
+  bool enRetard([DateTime? aujourdhui]) {
+    if (estChezMoi || dateRetour == null) {
+      return false;
+    }
+    final a = aujourdhui ?? DateTime.now();
+    return dateRetour!.isBefore(DateTime(a.year, a.month, a.day));
+  }
+
   bool get estChezMoi => possession == Possession.possede;
 
   /// Dans la liste de souhaits (pas encore possédé).
@@ -87,14 +110,25 @@ class Livre {
   );
 
   /// Le livre revient : il est de nouveau chez moi, sans prêt en cours.
-  Livre rendre() =>
-      _copie(possession: Possession.possede, personne: null, datePret: null);
+  Livre rendre() => _copie(
+    possession: Possession.possede,
+    personne: null,
+    datePret: null,
+    dateRetour: null,
+  );
 
-  Livre avecStatut(StatutLecture s) => _copie(
+  /// Change le statut ; passé à « Lu », le jour est retenu.
+  Livre avecStatut(StatutLecture s, [DateTime? le]) => _copie(
     statut: s,
     possession: possession,
     personne: personne,
     datePret: datePret,
+    dateRetour: dateRetour,
+    dateLu: s != StatutLecture.lu
+        ? null
+        : statut == StatutLecture.lu
+        ? dateLu
+        : le ?? DateTime.now(),
   );
 
   Livre _copie({
@@ -102,6 +136,8 @@ class Livre {
     required Possession possession,
     required String? personne,
     required DateTime? datePret,
+    DateTime? dateRetour,
+    DateTime? dateLu,
   }) => Livre(
     id: id,
     titre: titre,
@@ -116,6 +152,10 @@ class Livre {
     personne: personne,
     datePret: datePret,
     lieuId: lieuId,
+    dateRetour: dateRetour,
+    dateLu: dateLu ?? (statut == null ? this.dateLu : null),
+    serie: serie,
+    tome: tome,
   );
 
   Map<String, dynamic> toJson() => {
@@ -132,6 +172,10 @@ class Livre {
     if (personne != null) 'personne': personne,
     if (datePret != null) 'datePret': datePret!.toIso8601String(),
     if (lieuId != null) 'lieuId': lieuId,
+    if (dateRetour != null) 'dateRetour': dateRetour!.toIso8601String(),
+    if (dateLu != null) 'dateLu': dateLu!.toIso8601String(),
+    if (serie != null) 'serie': serie,
+    if (tome != null) 'tome': tome,
   };
 
   factory Livre.fromJson(Map<String, dynamic> json) => Livre(
@@ -156,5 +200,9 @@ class Livre {
     personne: json['personne'] as String?,
     datePret: DateTime.tryParse(json['datePret'] as String? ?? ''),
     lieuId: json['lieuId'] as String?,
+    dateRetour: DateTime.tryParse(json['dateRetour'] as String? ?? ''),
+    dateLu: DateTime.tryParse(json['dateLu'] as String? ?? ''),
+    serie: json['serie'] as String?,
+    tome: (json['tome'] as num?)?.toInt(),
   );
 }

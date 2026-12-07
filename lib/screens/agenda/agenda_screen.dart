@@ -35,6 +35,21 @@ List<Adresse> anniversairesDu(AnnuaireController? annuaire, DateTime jour) => [
       a,
 ];
 
+/// Anniversaires des [jours] prochains jours (sans aujourd'hui), le plus
+/// proche d'abord.
+List<({Adresse adresse, int dans})> anniversairesProches(
+  AnnuaireController? annuaire,
+  DateTime jour, {
+  int jours = 7,
+}) => [
+  for (var n = 1; n <= jours; n++)
+    for (final a in anniversairesDu(
+      annuaire,
+      DateTime(jour.year, jour.month, jour.day + n),
+    ))
+      (adresse: a, dans: n),
+];
+
 Color couleurTypeEvenement(TypeEvenement t) => switch (t) {
   TypeEvenement.rendezVous => const Color(0xFF5B9BE0),
   TypeEvenement.activite => const Color(0xFF4FB286),
@@ -268,6 +283,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
             ),
           ),
           const SizedBox(height: 4),
+          if (_filtre == FiltreAgenda.tout || _filtre == FiltreAgenda.aFaire)
+            _SansDate(cuisine: _c),
           if (_calendrier) ...[
             Calendrier(
               cuisine: _c,
@@ -429,10 +446,10 @@ class _Jour extends StatelessWidget {
                   leading: e.type == TypeEvenement.aFaire
                       ? Checkbox(
                           key: Key('fait-${e.id}'),
-                          value: e.fait,
+                          value: e.faitLe(jour),
                           activeColor: couleurTypeEvenement(e.type),
                           onChanged: (_) =>
-                              cuisine.evenements.basculerFait(e.id),
+                              cuisine.evenements.basculerFait(e.id, jour),
                         )
                       : Icon(
                           iconeTypeEvenement(e.type),
@@ -440,7 +457,7 @@ class _Jour extends StatelessWidget {
                         ),
                   title: Text(
                     e.titre,
-                    style: e.fait
+                    style: e.faitLe(jour)
                         ? TextStyle(
                             decoration: TextDecoration.lineThrough,
                             color: p.texteSecondaire,
@@ -450,6 +467,8 @@ class _Jour extends StatelessWidget {
                   subtitle: Text(
                     [
                       e.type.libelle,
+                      if (e.repetition != Repetition.aucune)
+                        e.repetition.libelle,
                       if (e.notes.isNotEmpty) e.notes,
                     ].join(' · '),
                   ),
@@ -467,6 +486,66 @@ class _Jour extends StatelessWidget {
                     moment: m,
                     onChoisir: () => onChoisirRepas(jour, m),
                   ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Choses à faire sans date, au-dessus des jours.
+class _SansDate extends StatelessWidget {
+  const _SansDate({required this.cuisine});
+
+  final Cuisine cuisine;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PaletteOdv.de(context);
+    final taches = cuisine.evenements.sansDate;
+    if (taches.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final couleur = couleurTypeEvenement(TypeEvenement.aFaire);
+    return Padding(
+      key: const Key('taches-sans-date'),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Text(
+                  'À faire, sans date',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              for (final e in taches)
+                ListTile(
+                  key: Key('evenement-${e.id}'),
+                  dense: true,
+                  leading: Checkbox(
+                    key: Key('fait-${e.id}'),
+                    value: e.fait,
+                    activeColor: couleur,
+                    onChanged: (_) => cuisine.evenements.basculerFait(e.id),
+                  ),
+                  title: Text(
+                    e.titre,
+                    style: e.fait
+                        ? TextStyle(
+                            decoration: TextDecoration.lineThrough,
+                            color: p.texteSecondaire,
+                          )
+                        : null,
+                  ),
+                  subtitle: e.notes.isEmpty ? null : Text(e.notes),
+                  onTap: () => editerEvenement(context, cuisine, evenement: e),
+                ),
             ],
           ),
         ),
@@ -664,6 +743,12 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
   late DateTime _date = widget.evenement?.date ?? jourDe(widget.jour);
   late String? _heure = widget.evenement?.heure;
   late TypeEvenement _type = widget.evenement?.type ?? widget.type;
+  late Repetition _repetition =
+      widget.evenement?.repetition ?? Repetition.aucune;
+  late bool _sansDate = widget.evenement?.sansDate ?? false;
+
+  /// « Sans date » : seulement pour une chose à faire.
+  bool get _vraimentSansDate => _sansDate && _type == TypeEvenement.aFaire;
   String? _erreur;
 
   @override
@@ -683,10 +768,13 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
         id: widget.evenement?.id ?? const Uuid().v4(),
         titre: _titre.text.trim(),
         date: _date,
-        heure: _heure,
+        heure: _vraimentSansDate ? null : _heure,
         notes: _notes.text.trim(),
         type: _type,
         fait: widget.evenement?.fait ?? false,
+        repetition: _vraimentSansDate ? Repetition.aucune : _repetition,
+        sansDate: _vraimentSansDate,
+        faits: widget.evenement?.faits ?? const {},
       ),
     );
     if (mounted) {
@@ -746,54 +834,80 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
                 errorText: _erreur,
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.event_outlined),
-                    label: Text(jourCourt(_date)),
-                    onPressed: () async {
-                      final d = await showDatePicker(
-                        context: context,
-                        initialDate: _date,
-                        firstDate: DateTime(_date.year - 2),
-                        lastDate: DateTime(_date.year + 5),
-                      );
-                      if (d != null) {
-                        setState(() => _date = d);
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.schedule),
-                    label: Text(_heure ?? 'Journée'),
-                    onPressed: () async {
-                      final t = await showTimePicker(
-                        context: context,
-                        initialTime: const TimeOfDay(hour: 12, minute: 0),
-                      );
-                      if (t != null) {
-                        setState(
-                          () => _heure =
-                              '${t.hour.toString().padLeft(2, '0')}:'
-                              '${t.minute.toString().padLeft(2, '0')}',
+            if (_type == TypeEvenement.aFaire)
+              SwitchListTile(
+                key: const Key('sans-date'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Sans date'),
+                value: _sansDate,
+                onChanged: (v) => setState(() => _sansDate = v),
+              ),
+            if (!_vraimentSansDate) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.event_outlined),
+                      label: Text(jourCourt(_date)),
+                      onPressed: () async {
+                        final d = await showDatePicker(
+                          context: context,
+                          initialDate: _date,
+                          firstDate: DateTime(_date.year - 2),
+                          lastDate: DateTime(_date.year + 5),
                         );
-                      }
-                    },
+                        if (d != null) {
+                          setState(() => _date = d);
+                        }
+                      },
+                    ),
                   ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.schedule),
+                      label: Text(_heure ?? 'Journée'),
+                      onPressed: () async {
+                        final t = await showTimePicker(
+                          context: context,
+                          initialTime: const TimeOfDay(hour: 12, minute: 0),
+                        );
+                        if (t != null) {
+                          setState(
+                            () => _heure =
+                                '${t.hour.toString().padLeft(2, '0')}:'
+                                '${t.minute.toString().padLeft(2, '0')}',
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  if (_heure != null)
+                    IconButton(
+                      tooltip: 'Toute la journée',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setState(() => _heure = null),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<Repetition>(
+                key: const Key('repetition-evenement'),
+                initialValue: _repetition,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Répétition',
+                  prefixIcon: Icon(Icons.repeat),
                 ),
-                if (_heure != null)
-                  IconButton(
-                    tooltip: 'Toute la journée',
-                    icon: const Icon(Icons.close),
-                    onPressed: () => setState(() => _heure = null),
-                  ),
-              ],
-            ),
+                items: [
+                  for (final r in Repetition.values)
+                    DropdownMenuItem(value: r, child: Text(r.libelle)),
+                ],
+                onChanged: (r) =>
+                    setState(() => _repetition = r ?? _repetition),
+              ),
+            ],
             const SizedBox(height: 12),
             TextField(
               controller: _notes,

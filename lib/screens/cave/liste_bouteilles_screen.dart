@@ -51,6 +51,9 @@ class ListeBouteillesScreen extends StatefulWidget {
   State<ListeBouteillesScreen> createState() => _ListeBouteillesScreenState();
 }
 
+/// Couleur des vins à boire en priorité.
+const couleurABoire = Color(0xFFE5A23A);
+
 class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
   Future<void> _supprimer(Bouteille b) async {
     if (await confirmer(
@@ -64,6 +67,7 @@ class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
   String _recherche = '';
   String? _typeId;
   bool _seulementEnStock = false;
+  bool _aBoire = false;
   String? _lieu;
 
   Future<void> _ouvrir([Bouteille? bouteille]) async {
@@ -140,7 +144,9 @@ class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
             typeId: widget.types.parId(_typeId ?? '') == null ? null : _typeId,
             seulementEnStock: _seulementEnStock,
             lieuId: lieu,
+            aBoire: _aBoire,
           );
+          final nombreABoire = widget.controller.aBoireEnPriorite().length;
           return Column(
             children: [
               ChampRecherche(
@@ -161,6 +167,23 @@ class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
                           type: TypeLieu.cave,
                           valeur: lieu,
                           onChanged: (v) => setState(() => _lieu = v),
+                        ),
+                      ),
+                    if (nombreABoire > 0 || _aBoire)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: FilterChip(
+                          key: const Key('filtre-a-boire'),
+                          avatar: _aBoire
+                              ? null
+                              : const Icon(
+                                  Icons.hourglass_bottom,
+                                  size: 18,
+                                  color: couleurABoire,
+                                ),
+                          label: Text('À boire ($nombreABoire)'),
+                          selected: _aBoire,
+                          onSelected: (v) => setState(() => _aBoire = v),
                         ),
                       ),
                     Padding(
@@ -283,6 +306,26 @@ class _LigneBouteille extends StatelessWidget {
                     child: Text(
                       texteNiveau(b.niveau),
                       key: Key('niveau-${b.id}'),
+                    ),
+                  ),
+                ],
+              ),
+            if (b.aBoireVite(DateTime.now().year))
+              Row(
+                key: Key('a-boire-${b.id}'),
+                children: [
+                  const Icon(
+                    Icons.hourglass_bottom,
+                    size: 14,
+                    color: couleurABoire,
+                  ),
+                  const SizedBox(width: 2),
+                  Flexible(
+                    child: Text(
+                      b.aBoireAvant! < DateTime.now().year
+                          ? 'Garde dépassée (${b.aBoireAvant})'
+                          : 'À boire avant ${b.aBoireAvant}',
+                      style: const TextStyle(color: couleurABoire),
                     ),
                   ),
                 ],

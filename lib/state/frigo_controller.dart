@@ -212,4 +212,17 @@ class FrigoController extends CollectionController<Aliment> {
     });
     return resultat;
   }
+
+  /// Catégorie de l'aliment de ce nom (rayon d'un article de courses), ou
+  /// null s'il n'est pas dans le frigo ou n'a pas de catégorie.
+  String? categorieDe(String nom) {
+    final n = normaliser(nom.trim());
+    for (final a in elements) {
+      if (a.categorie != null &&
+          (normaliser(a.nom) == n || normaliser(a.nomComplet) == n)) {
+        return a.categorie;
+      }
+    }
+    return null;
+  }
 }

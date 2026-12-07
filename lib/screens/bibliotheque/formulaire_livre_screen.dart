@@ -7,6 +7,7 @@ import '../../models/lieu.dart';
 import '../../models/genre.dart';
 import '../../models/livre.dart';
 import '../../state/bibliotheque_controller.dart';
+import '../../state/collection_controller.dart';
 import '../../state/lieux_controller.dart';
 import '../../widgets/communs.dart';
 import '../../widgets/lieux.dart';
@@ -64,6 +65,11 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
   late String? _genre = widget.livre?.genre;
   late final _personne = TextEditingController(text: widget.livre?.personne);
   late final _notes = TextEditingController(text: widget.livre?.notes);
+  late final _serie = TextEditingController(text: widget.livre?.serie);
+  late final _tome = TextEditingController(
+    text: widget.livre?.tome?.toString(),
+  );
+  late DateTime? _dateRetour = widget.livre?.dateRetour;
   late StatutLecture _statut = widget.livre?.statut ?? StatutLecture.aLire;
   late Possession _possession = widget.livre?.possession ?? Possession.possede;
   late int? _note = widget.livre?.note;
@@ -177,7 +183,16 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
 
   @override
   void dispose() {
-    for (final c in [_titre, _auteur, _annee, _isbn, _personne, _notes]) {
+    for (final c in [
+      _titre,
+      _auteur,
+      _annee,
+      _isbn,
+      _personne,
+      _notes,
+      _serie,
+      _tome,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -212,6 +227,15 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
           ? null
           : (memePret ? ancien.datePret : null) ?? DateTime.now(),
       lieuId: souhait ? null : _lieu,
+      dateRetour: chezMoi ? null : _dateRetour,
+      // Passé à « Lu » : le jour est retenu (gardé s'il l'était déjà).
+      dateLu: _statut != StatutLecture.lu
+          ? null
+          : ancien?.statut == StatutLecture.lu
+          ? ancien!.dateLu
+          : DateTime.now(),
+      serie: texteOuNull(_serie.text),
+      tome: entierOuNull(_tome.text),
     );
     await widget.controller.enregistrer(livre);
     if (mounted) {
@@ -355,6 +379,76 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
               ],
             ),
             espace,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Autocomplete<String>(
+                    initialValue: TextEditingValue(text: _serie.text),
+                    optionsBuilder: (v) {
+                      final t = normaliser(v.text.trim());
+                      return t.isEmpty
+                          ? const <String>[]
+                          : widget.controller.series.where(
+                              (s) => normaliser(s).contains(t),
+                            );
+                    },
+                    onSelected: (s) => setState(() => _serie.text = s),
+                    fieldViewBuilder: (context, controleur, focus, valider) {
+                      return TextFormField(
+                        key: const Key('champ-serie'),
+                        controller: controleur,
+                        focusNode: focus,
+                        onChanged: (t) => setState(() => _serie.text = t),
+                        decoration: const InputDecoration(
+                          labelText: 'Série',
+                          hintText: 'Astérix, Harry Potter…',
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    key: const Key('champ-tome'),
+                    controller: _tome,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(labelText: 'Tome'),
+                    validator: (v) =>
+                        (v != null &&
+                            v.trim().isNotEmpty &&
+                            entierOuNull(v) == null)
+                        ? 'Nombre'
+                        : null,
+                  ),
+                ),
+              ],
+            ),
+            if (_serie.text.trim().isNotEmpty)
+              Builder(
+                builder: (context) {
+                  final t = widget.controller.tomes(_serie.text);
+                  if (t.presents.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      [
+                        'Tomes dans la bibliothèque : ${t.presents.join(', ')}',
+                        if (t.manquants.isNotEmpty)
+                          'manquants : ${t.manquants.join(', ')}',
+                      ].join(' · '),
+                      key: const Key('tomes-serie'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  );
+                },
+              ),
+            espace,
             DropdownButtonFormField<StatutLecture>(
               key: const Key('champ-lecture'),
               initialValue: _statut,
@@ -426,6 +520,46 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? 'Indiquez la personne'
                       : null,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const Key('champ-date-retour'),
+                        icon: const Icon(Icons.event_outlined),
+                        label: Text(
+                          _dateRetour == null
+                              ? 'Date de retour prévue'
+                              : 'À rendre le ${formaterDate(_dateRetour!)}',
+                        ),
+                        onPressed: () async {
+                          final maintenant = DateTime.now();
+                          final d = await showDatePicker(
+                            context: context,
+                            initialDate:
+                                _dateRetour ??
+                                DateTime(
+                                  maintenant.year,
+                                  maintenant.month,
+                                  maintenant.day + 30,
+                                ),
+                            firstDate: DateTime(maintenant.year - 2),
+                            lastDate: DateTime(maintenant.year + 5),
+                          );
+                          if (d != null) {
+                            setState(() => _dateRetour = d);
+                          }
+                        },
+                      ),
+                    ),
+                    if (_dateRetour != null)
+                      IconButton(
+                        tooltip: 'Pas de date de retour',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(() => _dateRetour = null),
+                      ),
+                  ],
                 ),
               ],
             ],

@@ -127,6 +127,9 @@ void main() {
       ).toJson(),
     ]);
     await lancer(tester, depot);
+    // Vue d'ensemble : carte « Aujourd'hui ».
+    expect(find.byKey(const Key('aujourdhui-anniversaire-p')), findsOneWidget);
+    expect(find.text('30 ans aujourd\'hui'), findsOneWidget);
     await ouvrirMenu(tester, 'agenda');
     expect(find.text('Anniversaire de Camille'), findsOneWidget);
     expect(find.text('Anniversaire · 30 ans'), findsOneWidget);

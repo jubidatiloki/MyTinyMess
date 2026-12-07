@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/agenda.dart';
+import 'agenda/agenda_screen.dart';
+import 'cave/liste_bouteilles_screen.dart';
 import '../models/lieu.dart';
 import '../models/section.dart';
 import '../state/annuaire_controller.dart';
@@ -29,6 +31,7 @@ class TableauDeBordScreen extends StatelessWidget {
     required this.preferences,
     required this.lieux,
     required this.onOuvrir,
+    this.onRechercher,
     this.menu,
   });
 
@@ -44,6 +47,9 @@ class TableauDeBordScreen extends StatelessWidget {
   /// Mémorise les groupes d'emplacements repliés.
   final PreferencesController preferences;
   final ValueChanged<Section> onOuvrir;
+
+  /// Ouvre la recherche dans toute l'application.
+  final VoidCallback? onRechercher;
   final Widget? menu;
 
   @override
@@ -52,6 +58,15 @@ class TableauDeBordScreen extends StatelessWidget {
       titre: Section.accueil.libelle,
       sousTitre: 'Vos collections en un coup d\'œil',
       menu: menu,
+      actions: [
+        if (onRechercher != null)
+          IconButton(
+            key: const Key('recherche-globale'),
+            tooltip: 'Rechercher partout',
+            icon: const Icon(Icons.search),
+            onPressed: onRechercher,
+          ),
+      ],
       corps: ListenableBuilder(
         listenable: Listenable.merge([
           bibliotheque,
@@ -63,6 +78,7 @@ class TableauDeBordScreen extends StatelessWidget {
         ]),
         builder: (context, _) {
           final aSurveiller = frigo.nombreASurveiller;
+          final aBoire = cave.aBoireEnPriorite();
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             child: Column(
@@ -88,6 +104,28 @@ class TableauDeBordScreen extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (aBoire.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Card(
+                    key: const Key('alerte-cave'),
+                    child: ListTile(
+                      leading: const IconeCarree(
+                        Icons.hourglass_bottom,
+                        couleur: couleurABoire,
+                      ),
+                      title: Text(
+                        '${aBoire.length} vin${aBoire.length > 1 ? 's' : ''} '
+                        'à boire en priorité',
+                      ),
+                      subtitle: Text(
+                        aBoire.take(3).map((b) => b.nom).join(', ') +
+                            (aBoire.length > 3 ? '…' : ''),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => onOuvrir(Section.cave),
+                    ),
+                  ),
+                ],
                 const TitreSection('Aujourd\'hui'),
                 _aujourdhui(context),
                 if (lieux.elements.isEmpty) ...[
@@ -110,6 +148,8 @@ class TableauDeBordScreen extends StatelessWidget {
     final p = PaletteOdv.de(context);
     final jour = DateTime.now();
     final evenements = cuisine.evenements.du(jour);
+    final anniversaires = anniversairesDu(annuaire, jour);
+    final proches = anniversairesProches(annuaire, jour);
     String? repas(MomentRepas m) {
       final r = cuisine.repas.du(jour, m);
       return cuisine.recettes.recette(r?.recetteId)?.nom ?? r?.libelle;
@@ -132,6 +172,46 @@ class TableauDeBordScreen extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => onOuvrir(Section.agenda),
         ),
+        for (final a in anniversaires)
+          ListTile(
+            key: Key('aujourdhui-anniversaire-${a.id}'),
+            leading: const IconeCarree(
+              Icons.cake_outlined,
+              couleur: couleurAnniversaire,
+            ),
+            title: Text('Anniversaire de ${a.nom}'),
+            subtitle: Text(
+              [
+                switch (a.anniversaire!.ageEn(jour.year)) {
+                  null => 'Aujourd\'hui',
+                  final age => '$age an${age > 1 ? 's' : ''} aujourd\'hui',
+                },
+                if (a.idees != null) 'Idées : ${a.idees}',
+              ].join('\n'),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => onOuvrir(Section.agenda),
+          ),
+        for (final (:adresse, :dans) in proches)
+          ListTile(
+            key: Key('bientot-anniversaire-${adresse.id}'),
+            leading: const IconeCarree(
+              Icons.card_giftcard,
+              couleur: couleurAnniversaire,
+            ),
+            title: Text(
+              dans == 1
+                  ? 'Demain : anniversaire de ${adresse.nom}'
+                  : 'Dans $dans jours : anniversaire de ${adresse.nom}',
+            ),
+            subtitle: Text(
+              adresse.idees == null
+                  ? 'Pensez au cadeau !'
+                  : 'Idées : ${adresse.idees}',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => onOuvrir(Section.agenda),
+          ),
         for (final m in MomentRepas.values)
           ListTile(
             leading: IconeCarree(
