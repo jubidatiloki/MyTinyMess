@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../data/contacts.dart';
 import '../../models/adresse.dart';
 import '../../models/dates_annuelles.dart';
 import '../../state/annuaire_controller.dart';
 import '../../widgets/communs.dart';
 import '../../widgets/page.dart';
+import '../repas/actions_repas.dart';
 import 'annuaire_screen.dart';
 
 /// Ajout (adresse == null) ou modification d'une bonne adresse.
@@ -15,11 +17,15 @@ class FormulaireAdresseScreen extends StatefulWidget {
     required this.annuaire,
     this.adresse,
     this.typeParDefaut,
+    this.choisirContact,
   });
 
   final AnnuaireController annuaire;
   final Adresse? adresse;
   final TypeAdresse? typeParDefaut;
+
+  /// Contacts du téléphone (null = indisponible, ex. navigateur).
+  final ChoisirContact? choisirContact;
 
   @override
   State<FormulaireAdresseScreen> createState() =>
@@ -68,6 +74,50 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  /// Remplit la fiche avec un contact du téléphone.
+  Future<void> _importer() async {
+    ContactChoisi? c;
+    try {
+      c = await widget.choisirContact!();
+    } on AccesContactsRefuse {
+      if (mounted) {
+        await informer(
+          context,
+          'L\'accès aux contacts a été refusé. Vous pouvez l\'autoriser '
+          'dans les réglages du téléphone (Applications › My Tiny Mess).',
+        );
+      }
+      return;
+    } catch (_) {
+      if (mounted) {
+        await informer(context, 'Impossible d\'ouvrir les contacts.');
+      }
+      return;
+    }
+    if (c == null || !mounted) {
+      return;
+    }
+    final contact = c;
+    setState(() {
+      _type = TypeAdresse.personne;
+      if (contact.nom.isNotEmpty) {
+        _nom.text = contact.nom;
+      }
+      if (contact.telephone != null) {
+        _telephone.text = contact.telephone!;
+      }
+      if (contact.email != null) {
+        _email.text = contact.email!;
+      }
+      if (contact.lieu != null) {
+        _lieu.text = contact.lieu!;
+      }
+      if (contact.anniversaire != null) {
+        _anniversaire.text = contact.anniversaire.toString();
+      }
+    });
   }
 
   Future<void> _enregistrer() async {
@@ -150,6 +200,19 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
         padding: margesCentrees(context),
         child: Column(
           children: [
+            if (_a == null && widget.choisirContact != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 18),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('importer-contact'),
+                    icon: const Icon(Icons.contact_phone_outlined),
+                    label: const Text('Importer depuis les contacts'),
+                    onPressed: _importer,
+                  ),
+                ),
+              ),
             _champ(
               'nom',
               _nom,

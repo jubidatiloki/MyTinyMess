@@ -8,6 +8,8 @@ import 'data/depot.dart';
 import 'data/liens.dart';
 import 'data/partage_adresse.dart';
 import 'data/recherche_isbn.dart';
+import 'data/recherche_produit.dart';
+import 'data/contacts.dart';
 import 'data/recherche_recettes.dart';
 import 'data/sauvegarde.dart';
 import 'models/recette.dart';
@@ -36,6 +38,9 @@ class MyTinyMessApp extends StatefulWidget {
     this.preferences,
     this.rechercheIsbn,
     this.scannerIsbn,
+    this.rechercheProduit,
+    this.scannerProduit,
+    this.choisirContact,
     this.rechercheRecettes,
     this.chargerRecettesIntegrees,
     this.ouvrirLien = ouvrirLienExterne,
@@ -60,6 +65,13 @@ class MyTinyMessApp extends StatefulWidget {
   /// appareil photo, si la plateforme en a un). Remplaçables dans les tests.
   final RechercheIsbn? rechercheIsbn;
   final ScannerIsbn? scannerIsbn;
+
+  /// Produits du frigo retrouvés par leur code-barres (Open Food Facts).
+  final RechercheProduit? rechercheProduit;
+  final ScannerProduit? scannerProduit;
+
+  /// Contacts du téléphone (par défaut : Android seulement).
+  final ChoisirContact? choisirContact;
 
   /// Recherche de recettes en ligne (par défaut : TheMealDB).
   final RechercheRecettes? rechercheRecettes;
@@ -101,6 +113,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
   late final Cuisine _cuisine;
   late final PreferencesController _preferences;
   final _rechercheIsbn = RechercheIsbnEnLigne();
+  final _rechercheProduit = RechercheProduitOpenFoodFacts();
   final _navigateur = GlobalKey<NavigatorState>();
   late final Future<void> _annuairePret;
   StreamSubscription<Uri>? _ecouteLiens;
@@ -283,6 +296,13 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
           scannerIsbn:
               widget.scannerIsbn ??
               (scannerDisponible ? scannerIsbnCamera : null),
+          rechercheProduit: widget.rechercheProduit ?? _rechercheProduit,
+          scannerProduit:
+              widget.scannerProduit ??
+              (scannerDisponible ? scannerProduitCamera : null),
+          choisirContact:
+              widget.choisirContact ??
+              (contactsDisponibles ? choisirContactTelephone : null),
         ),
       ),
     );

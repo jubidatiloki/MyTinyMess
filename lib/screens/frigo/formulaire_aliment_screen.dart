@@ -20,12 +20,16 @@ class FormulaireAlimentScreen extends StatefulWidget {
     required this.controller,
     required this.lieux,
     this.aliment,
+    this.modele,
     this.lieuParDefaut,
   });
 
   final FrigoController controller;
   final LieuxController lieux;
   final Aliment? aliment;
+
+  /// Nouvel aliment pré-rempli (produit scanné).
+  final Aliment? modele;
 
   /// Emplacement proposé pour un nouvel aliment (filtre de la liste).
   final String? lieuParDefaut;
@@ -38,16 +42,19 @@ class FormulaireAlimentScreen extends StatefulWidget {
 class _FormulaireAlimentScreenState extends State<FormulaireAlimentScreen> {
   final _form = GlobalKey<FormState>();
   late final Aliment? _a = widget.aliment;
-  late final _nom = TextEditingController(text: _a?.nom);
-  late String? _categorie = _a != null
-      ? _a.categorie
+
+  /// Valeurs de départ : l'aliment modifié, ou le produit scanné.
+  late final Aliment? _m = widget.aliment ?? widget.modele;
+  late final _nom = TextEditingController(text: _m?.nom);
+  late String? _categorie = _m?.categorie != null || _a != null
+      ? _m?.categorie
       : _seule(widget.controller.categories?.elements.map((c) => c.nom));
   late int? _niveau = _a?.niveau;
   late final _quantite = TextEditingController(text: '${_a?.quantite ?? 1}');
-  late final _variante = TextEditingController(text: _a?.variante);
-  late final _unite = TextEditingController(text: _a?.unite);
-  late final _contenance = TextEditingController(text: _a?.contenance);
-  late final _notes = TextEditingController(text: _a?.notes);
+  late final _variante = TextEditingController(text: _m?.variante);
+  late final _unite = TextEditingController(text: _m?.unite);
+  late final _contenance = TextEditingController(text: _m?.contenance);
+  late final _notes = TextEditingController(text: _m?.notes);
   late DateTime? _peremption = _a?.datePeremption;
   late String? _lieu = _a != null
       ? _a.lieuId
@@ -99,6 +106,7 @@ class _FormulaireAlimentScreenState extends State<FormulaireAlimentScreen> {
         lieuId: _lieu,
         notes: _notes.text.trim(),
         variante: texteOuNull(_variante.text),
+        codeBarres: _m?.codeBarres,
       ),
     );
     if (mounted) {

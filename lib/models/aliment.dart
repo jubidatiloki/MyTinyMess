@@ -26,6 +26,7 @@ class Aliment {
     this.lieuId,
     this.notes = '',
     this.variante,
+    this.codeBarres,
   });
 
   /// Nombre de jours avant la péremption à partir duquel on alerte.
@@ -57,6 +58,9 @@ class Aliment {
 
   /// Variante : « grenailles » pour des pommes de terre, « demi-sel »…
   final String? variante;
+
+  /// Code-barres du produit (EAN), pour le retrouver en le scannant.
+  final String? codeBarres;
 
   /// « Pommes de terre · grenailles ».
   String get nomComplet => [nom, ?variante].join(' · ');
@@ -110,6 +114,7 @@ class Aliment {
       lieuId: lieuId,
       notes: notes,
       variante: variante,
+      codeBarres: codeBarres,
     );
   }
 
@@ -128,6 +133,7 @@ class Aliment {
     lieuId: lieuId,
     notes: notes,
     variante: variante,
+    codeBarres: codeBarres,
   );
 
   Map<String, dynamic> toJson() => {
@@ -144,6 +150,7 @@ class Aliment {
     'lieuId': ?lieuId,
     'notes': notes,
     'variante': ?variante,
+    'codeBarres': ?codeBarres,
   };
 
   factory Aliment.fromJson(Map<String, dynamic> json) => Aliment(
@@ -159,5 +166,6 @@ class Aliment {
     lieuId: json['lieuId'] as String?,
     notes: json['notes'] as String? ?? '',
     variante: json['variante'] as String?,
+    codeBarres: json['codeBarres'] as String?,
   );
 }

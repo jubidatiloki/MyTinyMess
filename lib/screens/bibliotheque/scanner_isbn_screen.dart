@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../data/recherche_produit.dart';
 import '../../models/isbn.dart';
 
 /// Ouvre un scanner et renvoie l'ISBN lu (ou null si on abandonne).
@@ -22,18 +23,60 @@ Future<String?> scannerIsbnCamera(BuildContext context) => Navigator.push(
   MaterialPageRoute<String>(builder: (_) => const ScannerIsbnScreen()),
 );
 
-/// Écran de scan : on vise le code-barres au dos du livre ; dès qu'un ISBN
-/// valide est lu, l'écran se ferme et le renvoie.
+/// Ouvre un scanner et renvoie le code-barres d'un produit alimentaire.
+typedef ScannerProduit = Future<String?> Function(BuildContext context);
+
+/// Scanner réel des produits (frigo).
+Future<String?> scannerProduitCamera(BuildContext context) => Navigator.push(
+  context,
+  MaterialPageRoute<String>(
+    builder: (_) => const ScannerIsbnScreen(
+      titre: 'Scanner un produit',
+      consigne: 'Visez le code-barres de l\'emballage',
+      aide: 'le code-barres',
+      formats: [
+        BarcodeFormat.ean13,
+        BarcodeFormat.ean8,
+        BarcodeFormat.upcA,
+        BarcodeFormat.upcE,
+      ],
+      accepter: estCodeProduit,
+      convertir: _identite,
+    ),
+  ),
+);
+
+String? _identite(String code) => code.trim();
+
+/// Écran de scan : on vise le code-barres au dos du livre (ou d'un produit) ;
+/// dès qu'un code valide est lu, l'écran se ferme et le renvoie.
 class ScannerIsbnScreen extends StatefulWidget {
-  const ScannerIsbnScreen({super.key});
+  const ScannerIsbnScreen({
+    super.key,
+    this.titre = 'Scanner un livre',
+    this.consigne = 'Visez le code-barres au dos du livre',
+    this.aide = 'l\'ISBN',
+    this.formats = const [BarcodeFormat.ean13],
+    this.accepter = estCodeBarresLivre,
+    this.convertir = normaliserIsbn,
+  });
+
+  final String titre;
+  final String consigne;
+
+  /// Ce qu'on peut saisir à la main si l'appareil photo manque.
+  final String aide;
+  final List<BarcodeFormat> formats;
+  final bool Function(String) accepter;
+  final String? Function(String) convertir;
 
   @override
   State<ScannerIsbnScreen> createState() => _ScannerIsbnScreenState();
 }
 
 class _ScannerIsbnScreenState extends State<ScannerIsbnScreen> {
-  final _controleur = MobileScannerController(
-    formats: const [BarcodeFormat.ean13],
+  late final _controleur = MobileScannerController(
+    formats: widget.formats,
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
   bool _fini = false;
@@ -47,9 +90,9 @@ class _ScannerIsbnScreenState extends State<ScannerIsbnScreen> {
   void _detecte(BarcodeCapture capture) {
     for (final code in capture.barcodes) {
       final brut = code.rawValue;
-      if (!_fini && brut != null && estCodeBarresLivre(brut)) {
+      if (!_fini && brut != null && widget.accepter(brut)) {
         _fini = true;
-        Navigator.pop(context, normaliserIsbn(brut));
+        Navigator.pop(context, widget.convertir(brut));
         return;
       }
     }
@@ -59,7 +102,7 @@ class _ScannerIsbnScreenState extends State<ScannerIsbnScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(title: const Text('Scanner un livre')),
+      appBar: AppBar(title: Text(widget.titre)),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -67,6 +110,7 @@ class _ScannerIsbnScreenState extends State<ScannerIsbnScreen> {
             controller: _controleur,
             onDetect: _detecte,
             errorBuilder: (context, erreur) => _Indisponible(
+              aide: widget.aide,
               detail: erreur.errorDetails?.message ?? erreur.errorCode.name,
             ),
           ),
@@ -83,14 +127,14 @@ class _ScannerIsbnScreenState extends State<ScannerIsbnScreen> {
               ),
             ),
           ),
-          const Positioned(
+          Positioned(
             left: 16,
             right: 16,
             bottom: 32,
             child: Text(
-              'Visez le code-barres au dos du livre',
+              widget.consigne,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
                 shadows: [Shadow(blurRadius: 6, color: Colors.black)],
@@ -104,9 +148,10 @@ class _ScannerIsbnScreenState extends State<ScannerIsbnScreen> {
 }
 
 class _Indisponible extends StatelessWidget {
-  const _Indisponible({required this.detail});
+  const _Indisponible({required this.detail, required this.aide});
 
   final String detail;
+  final String aide;
 
   @override
   Widget build(BuildContext context) {
@@ -131,14 +176,14 @@ class _Indisponible extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 'Autorisez l\'accès à l\'appareil photo, ou saisissez '
-                'l\'ISBN à la main.\n($detail)',
+                '$aide à la main.\n($detail)',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white70),
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Saisir l\'ISBN à la main'),
+                child: const Text('Saisir à la main'),
               ),
             ],
           ),

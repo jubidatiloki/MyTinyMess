@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../data/contacts.dart';
 
 import '../../data/liens.dart';
 import '../../data/partage_adresse.dart';
@@ -46,9 +47,13 @@ class AnnuaireScreen extends StatefulWidget {
     required this.ouvrirLien,
     required this.partager,
     this.menu,
+    this.choisirContact,
   });
 
   final AnnuaireController annuaire;
+
+  /// Contacts du téléphone, pour remplir une nouvelle fiche.
+  final ChoisirContact? choisirContact;
   final OuvrirLien ouvrirLien;
   final Partager partager;
   final Widget? menu;
@@ -69,6 +74,7 @@ class _AnnuaireScreenState extends State<AnnuaireScreen> {
       builder: (_) => FormulaireAdresseScreen(
         annuaire: widget.annuaire,
         typeParDefaut: _type,
+        choisirContact: widget.choisirContact,
       ),
     ),
   );

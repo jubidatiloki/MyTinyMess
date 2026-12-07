@@ -124,6 +124,16 @@ class FrigoController extends CollectionController<Aliment> {
     }
   }
 
+  /// Aliment déjà connu sous ce code-barres.
+  Aliment? parCodeBarres(String code) {
+    for (final a in elements) {
+      if (a.codeBarres == code) {
+        return a;
+      }
+    }
+    return null;
+  }
+
   String? emplacementDe(Aliment a) => lieux?.chemin(a.lieuId);
 
   Future<void> ajouterUn(String id) => _changer(id, 1);

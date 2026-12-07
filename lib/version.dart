@@ -1,2 +1,2 @@
 /// Version de l'application (à garder en phase avec `version:` de pubspec.yaml).
-const kVersionApp = '0.24.0';
+const kVersionApp = '0.25.0';

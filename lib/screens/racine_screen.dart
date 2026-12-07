@@ -4,6 +4,8 @@ import '../data/liens.dart';
 import '../data/sauvegarde.dart';
 import '../data/partage_adresse.dart';
 import '../data/recherche_isbn.dart';
+import '../data/recherche_produit.dart';
+import '../data/contacts.dart';
 import '../models/adresse.dart';
 import '../models/aliment.dart';
 import '../models/bouteille.dart';
@@ -64,6 +66,9 @@ class RacineScreen extends StatefulWidget {
     this.sauvegarde,
     this.rechercheIsbn,
     this.scannerIsbn,
+    this.rechercheProduit,
+    this.scannerProduit,
+    this.choisirContact,
   });
 
   /// Largeur d'écran à partir de laquelle le menu peut rester ouvert.
@@ -99,6 +104,13 @@ class RacineScreen extends StatefulWidget {
   /// Recherche des livres par ISBN et scanner de code-barres.
   final RechercheIsbn? rechercheIsbn;
   final ScannerIsbn? scannerIsbn;
+
+  /// Produits du frigo retrouvés par leur code-barres.
+  final RechercheProduit? rechercheProduit;
+  final ScannerProduit? scannerProduit;
+
+  /// Contacts du téléphone (annuaire).
+  final ChoisirContact? choisirContact;
 
   @override
   State<RacineScreen> createState() => _RacineScreenState();
@@ -214,6 +226,8 @@ class _RacineScreenState extends State<RacineScreen> {
       menu: menu,
       onGererLieux: _gererLieux,
       courses: widget.cuisine.courses,
+      scanner: widget.scannerProduit,
+      recherche: widget.rechercheProduit,
     ),
     Section.recettes => RecettesScreen(cuisine: widget.cuisine, menu: menu),
     Section.courses => CoursesScreen(cuisine: widget.cuisine, menu: menu),
@@ -236,6 +250,7 @@ class _RacineScreenState extends State<RacineScreen> {
     ),
     Section.annuaire => AnnuaireScreen(
       annuaire: widget.annuaire,
+      choisirContact: widget.choisirContact,
       ouvrirLien: widget.ouvrirLien,
       partager: widget.partager,
       menu: menu,

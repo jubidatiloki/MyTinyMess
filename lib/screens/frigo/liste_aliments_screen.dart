@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/recherche_produit.dart';
 import '../../models/aliment.dart';
 import '../../models/lieu.dart';
 import '../../state/agenda_controller.dart';
@@ -11,6 +12,8 @@ import '../../widgets/communs.dart';
 import '../../widgets/icones_aliments.dart';
 import '../../widgets/lieux.dart';
 import '../../widgets/page.dart';
+import '../bibliotheque/scanner_isbn_screen.dart';
+import '../repas/actions_repas.dart';
 import 'formulaire_aliment_screen.dart';
 import 'quantite.dart';
 
@@ -51,6 +54,8 @@ class ListeAlimentsScreen extends StatefulWidget {
     this.menu,
     this.onGererLieux,
     this.courses,
+    this.scanner,
+    this.recherche,
   });
 
   final FrigoController controller;
@@ -61,6 +66,12 @@ class ListeAlimentsScreen extends StatefulWidget {
   final PreferencesController preferences;
   final Widget? menu;
   final VoidCallback? onGererLieux;
+
+  /// Scan du code-barres d'un produit (null = pas d'appareil photo).
+  final ScannerProduit? scanner;
+
+  /// Nom, marque… d'un produit scanné (Open Food Facts).
+  final RechercheProduit? recherche;
 
   @override
   State<ListeAlimentsScreen> createState() => _ListeAlimentsScreenState();
@@ -125,6 +136,67 @@ class _ListeAlimentsScreenState extends State<ListeAlimentsScreen> {
     }
   }
 
+  /// Produit déjà connu : +1 ; sinon fiche pré-remplie (Open Food Facts).
+  Future<void> _scanner() async {
+    final code = await widget.scanner!(context);
+    if (code == null || !mounted) {
+      return;
+    }
+    final c = widget.controller;
+    final connu = c.parCodeBarres(code);
+    if (connu != null) {
+      await c.ajouterUn(connu.id);
+      final a = c.parId(connu.id) ?? connu;
+      if (mounted) {
+        await informer(
+          context,
+          '« ${a.nomComplet} » ajouté : ${a.quantiteLisible} en stock.',
+        );
+      }
+      return;
+    }
+    InfosProduit? infos;
+    var horsLigne = false;
+    try {
+      infos = await widget.recherche?.chercher(code);
+    } catch (_) {
+      horsLigne = true;
+    }
+    if (!mounted) {
+      return;
+    }
+    if (infos == null) {
+      await informer(
+        context,
+        horsLigne
+            ? 'Recherche impossible (pas d\'Internet ?) : complétez la fiche.'
+            : 'Produit inconnu : complétez la fiche, il sera reconnu la '
+                  'prochaine fois.',
+      );
+      if (!mounted) {
+        return;
+      }
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => FormulaireAlimentScreen(
+          controller: c,
+          lieux: widget.lieux,
+          modele: Aliment(
+            id: '',
+            nom: infos?.nom ?? '',
+            variante: infos?.marque,
+            contenance: infos?.contenance,
+            categorie: infos == null ? null : c.categorieDe(infos.nom),
+            codeBarres: code,
+          ),
+          lieuParDefaut: _lieu,
+        ),
+      ),
+    );
+  }
+
   Future<void> _ouvrir([Aliment? aliment]) async {
     await Navigator.push(
       context,
@@ -160,6 +232,13 @@ class _ListeAlimentsScreenState extends State<ListeAlimentsScreen> {
       ),
       menu: widget.menu,
       actions: [
+        if (widget.scanner != null)
+          IconButton(
+            key: const Key('scanner-produit'),
+            tooltip: 'Scanner un produit',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: _scanner,
+          ),
         if (widget.onGererLieux != null)
           IconButton(
             tooltip: 'Emplacements',

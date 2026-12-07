@@ -35,6 +35,20 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.25.0', '07/12/2026', [
+    Nouveaute(
+      _a,
+      'Frigo : scanner le code-barres d\'un produit (bouton en haut du frigo) ; nom, marque et contenance sont retrouvés sur Open Food Facts',
+    ),
+    Nouveaute(
+      _a,
+      'Frigo : un produit déjà scanné est reconnu et ajouté au stock d\'un geste',
+    ),
+    Nouveaute(
+      _a,
+      'Annuaire (Android) : importer une personne depuis les contacts du téléphone (nom, téléphone, e-mail, adresse, anniversaire)',
+    ),
+  ]),
   VersionApp('0.24.0', '07/12/2026', [
     Nouveaute(
       _a,
