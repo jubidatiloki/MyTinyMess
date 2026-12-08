@@ -33,6 +33,10 @@ const champOrdre = '_ordre';
 const champPar = '_par';
 const champLe = '_le';
 
+/// Champ technique : anciennes valeurs des champs modifiés (absent : élément
+/// ajouté).
+const champAvant = '_avant';
+
 /// Éléments triés selon `_ordre` (le champ est gardé).
 List<Map<String, dynamic>> ordonner(Iterable<Map<String, dynamic>> docs) {
   final liste = docs.toList()
@@ -44,11 +48,36 @@ List<Map<String, dynamic>> ordonner(Iterable<Map<String, dynamic>> docs) {
   return liste;
 }
 
-/// Élément sans les champs techniques (`_ordre`, `_par`, `_le`).
+/// Élément sans les champs techniques (`_ordre`, `_par`, `_le`,
+/// `_avant`).
 Map<String, dynamic> sansOrdre(Map<String, dynamic> d) => {...d}
   ..remove(champOrdre)
   ..remove(champPar)
-  ..remove(champLe);
+  ..remove(champLe)
+  ..remove(champAvant);
+
+/// Anciennes valeurs des champs qui diffèrent entre [avant] et [apres]
+/// (textes longs, listes et fiches remplacés par « … » pour rester léger).
+Map<String, Object?> champsModifies(
+  Map<String, dynamic> avant,
+  Map<String, dynamic> apres,
+) {
+  final resultat = <String, Object?>{};
+  for (final k in {...avant.keys, ...apres.keys}) {
+    if (k == 'id' || k.startsWith('_')) {
+      continue;
+    }
+    if (jsonCanonique(avant[k]) != jsonCanonique(apres[k])) {
+      final v = avant[k];
+      resultat[k] = switch (v) {
+        null || num() || bool() => v,
+        final String t when t.length <= 60 => t,
+        _ => '…',
+      };
+    }
+  }
+  return resultat;
+}
 
 /// Texte JSON indépendant de l'ordre des champs (pour comparer).
 String jsonCanonique(Object? v) => jsonEncode(_trier(v));

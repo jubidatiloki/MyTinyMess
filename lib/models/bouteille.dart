@@ -124,6 +124,7 @@ class Bouteille {
     this.adresseId,
     this.mouvements = const [],
     this.accords,
+    this.codeBarres,
   });
 
   final String id;
@@ -155,6 +156,9 @@ class Bouteille {
 
   /// Plats qui vont bien avec ce vin (« bœuf, fromages, champignons »).
   final String? accords;
+
+  /// Code-barres (EAN) de la bouteille : reconnue au prochain scan.
+  final String? codeBarres;
 
   /// Mots des accords, sans accents ni pluriel (« boeuf », « fromage »).
   List<String> get motsAccords => [
@@ -239,6 +243,7 @@ class Bouteille {
     adresseId: adresseId,
     mouvements: mouvements ?? this.mouvements,
     accords: accords,
+    codeBarres: codeBarres,
   );
 
   Map<String, dynamic> toJson() => {
@@ -256,6 +261,7 @@ class Bouteille {
     if (niveau != null) 'niveau': niveau,
     if (adresseId != null) 'adresseId': adresseId,
     if (accords != null) 'accords': accords,
+    if (codeBarres != null) 'codeBarres': codeBarres,
     'mouvements': mouvements.map((m) => m.toJson()).toList(),
   };
 
@@ -276,6 +282,7 @@ class Bouteille {
     niveau: (json['niveau'] as num?)?.toInt(),
     adresseId: json['adresseId'] as String?,
     accords: json['accords'] as String?,
+    codeBarres: json['codeBarres'] as String?,
     mouvements: [
       for (final m in (json['mouvements'] as List?) ?? const [])
         Mouvement.fromJson((m as Map).cast<String, dynamic>()),

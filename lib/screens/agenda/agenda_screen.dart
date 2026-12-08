@@ -15,6 +15,7 @@ import '../repas/actions_repas.dart';
 import '../repas/recette_detail_screen.dart';
 import '../repas/recettes_screen.dart';
 import 'calendrier.dart';
+import 'recap_menu_screen.dart';
 
 /// Icône et couleur de chaque sorte d'événement.
 IconData iconeTypeEvenement(TypeEvenement t) => switch (t) {
@@ -161,23 +162,23 @@ class _AgendaScreenState extends State<AgendaScreen> {
       );
       return;
     }
-    if (!await confirmer(
-      context,
-      'Proposer une recette pour les $libres repas libres de la semaine ?\n\n'
-      'Celles faisables avec le frigo et vos favorites d\'abord. '
-      'Vous pourrez changer chaque repas ensuite.',
-    )) {
-      return;
-    }
-    final n = await _c.repas.proposerMenu(jours, _c.candidatsMenu(_lundi));
-    if (mounted) {
+    final plan = _c.repas.planifierMenu(jours, _c.candidatsMenu(_lundi));
+    if (plan.isEmpty) {
       await informer(
         context,
-        n == 0
-            ? 'Aucune recette à proposer : ajoutez-en à votre carnet.'
-            : '$n repas prévu${n > 1 ? 's' : ''}. Pensez aux courses de la '
-                  'semaine (bouton panier).',
+        'Aucune recette à proposer : ajoutez-en à votre carnet.',
       );
+      return;
+    }
+    // Récapitulatif : repas proposés et courses, avant d'enregistrer.
+    final resultat = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RecapMenuScreen(cuisine: _c, plan: plan),
+      ),
+    );
+    if (resultat != null && mounted) {
+      await informer(context, resultat);
     }
   }
 

@@ -35,6 +35,34 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.28.0', '08/12/2026', [
+    Nouveaute(
+      _a,
+      'Menu de la semaine : récapitulatif des repas proposés et de ce qu\'il faut acheter, avec la possibilité de retirer un repas avant de valider',
+    ),
+    Nouveaute(
+      _a,
+      'Cave : scanner le code-barres d\'une bouteille (une de plus si elle est déjà connue)',
+    ),
+    Nouveaute(
+      _a,
+      'Cave : indiquer ce qui reste d\'une bouteille entamée dès son ajout',
+    ),
+    Nouveaute(
+      _a,
+      'Annuaire : sous-type des personnes (famille, ami, collègue, voisin…) et groupes repliables',
+    ),
+    Nouveaute(_a, 'Frigo : catégorie Boissons ajoutée'),
+    Nouveaute(
+      _m,
+      'Frigo : icônes plus parlantes pour les fromages et les poissons',
+    ),
+    Nouveaute(
+      _m,
+      'Dernières modifications : ajouté ou modifié, et ce qui a changé (quantité : 2 → 3…)',
+    ),
+    Nouveaute(_m, 'Cartes des listes plus compactes'),
+  ]),
   VersionApp('0.27.0', '07/12/2026', [
     Nouveaute(
       _a,

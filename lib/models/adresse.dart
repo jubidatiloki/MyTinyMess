@@ -18,6 +18,28 @@ enum TypeAdresse {
   final String pluriel;
 }
 
+/// Lien avec une personne de l'annuaire (sous-type de « Personne »).
+enum RelationPersonne {
+  famille('Famille'),
+  ami('Ami'),
+  collegue('Collègue'),
+  voisin('Voisin'),
+  connaissance('Connaissance'),
+  autre('Autre');
+
+  const RelationPersonne(this.libelle);
+  final String libelle;
+
+  static RelationPersonne? lire(Object? nom) {
+    for (final r in values) {
+      if (r.name == nom) {
+        return r;
+      }
+    }
+    return null;
+  }
+}
+
 /// Une bonne adresse de l'annuaire : seul le nom est obligatoire.
 class Adresse {
   const Adresse({
@@ -36,6 +58,7 @@ class Adresse {
     this.favori = false,
     this.anniversaire,
     this.idees,
+    this.relation,
   });
 
   final String id;
@@ -69,6 +92,12 @@ class Adresse {
 
   /// Idées de cadeaux pour une personne (privé, jamais partagé).
   final String? idees;
+
+  /// Famille, ami, collègue… (seulement pour une personne).
+  final RelationPersonne? relation;
+
+  /// « Personne · Famille », ou le type seul.
+  String get typeComplet => [type.libelle, ?relation?.libelle].join(' · ');
 
   Uri? get lienSite => lienWeb(site);
 
@@ -146,6 +175,7 @@ class Adresse {
     favori: f,
     anniversaire: anniversaire,
     idees: idees,
+    relation: relation,
   );
 
   Map<String, dynamic> toJson() => {
@@ -164,6 +194,7 @@ class Adresse {
     'favori': favori,
     if (anniversaire != null) 'anniversaire': anniversaire.toString(),
     'idees': ?idees,
+    'relation': ?relation?.name,
   };
 
   factory Adresse.fromJson(Map<String, dynamic> json) => Adresse(
@@ -185,5 +216,6 @@ class Adresse {
     favori: json['favori'] as bool? ?? false,
     anniversaire: Anniversaire.lire(json['anniversaire'] as String?),
     idees: json['idees'] as String?,
+    relation: RelationPersonne.lire(json['relation']),
   );
 }

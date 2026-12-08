@@ -155,15 +155,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
                     padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
                     child: Row(
                       children: [
-                        Icon(
-                          rayon == rayonDivers
-                              ? Icons.shopping_basket_outlined
-                              : styleCategorie(rayon).icone,
-                          size: 18,
-                          color: rayon == rayonDivers
-                              ? null
-                              : styleCategorie(rayon).couleur,
-                        ),
+                        if (rayon == rayonDivers)
+                          const Icon(Icons.shopping_basket_outlined, size: 18)
+                        else
+                          IconeCategorie(rayon, size: 18),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(

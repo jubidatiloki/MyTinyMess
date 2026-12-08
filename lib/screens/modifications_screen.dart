@@ -23,7 +23,7 @@ const nomsListes = {
 
 /// Libellé d'un élément : son titre ou son nom.
 String libelleElement(Map<String, dynamic> e) {
-  for (final champ in const ['titre', 'nom']) {
+  for (final champ in const ['titre', 'nom', 'libelle']) {
     final v = e[champ];
     if (v is String && v.trim().isNotEmpty) {
       return v.trim();
@@ -53,6 +53,95 @@ String quandModifie(DateTime le, DateTime maintenant) {
   final l = le.toLocal();
   return 'le ${deuxChiffres(l.day)}/${deuxChiffres(l.month)} à '
       '${deuxChiffres(l.hour)}:${deuxChiffres(l.minute)}';
+}
+
+/// Nom lisible des champs les plus courants.
+const nomsChamps = {
+  'nom': 'nom',
+  'titre': 'titre',
+  'libelle': 'libellé',
+  'quantite': 'quantité',
+  'niveau': 'niveau',
+  'unite': 'unité',
+  'contenance': 'contenance',
+  'variante': 'variante',
+  'categorie': 'catégorie',
+  'coche': 'coché',
+  'fait': 'fait',
+  'date': 'date',
+  'heure': 'heure',
+  'datePeremption': 'péremption',
+  'dateLu': 'date de lecture',
+  'statut': 'statut',
+  'note': 'note',
+  'notes': 'notes',
+  'avis': 'avis',
+  'description': 'description',
+  'lieuId': 'emplacement',
+  'emplacement': 'emplacement',
+  'auteur': 'auteur',
+  'telephone': 'téléphone',
+  'email': 'e-mail',
+  'site': 'site',
+  'favori': 'favori',
+  'etiquettes': 'étiquettes',
+  'mouvements': 'stock',
+  'ingredients': 'ingrédients',
+  'etapes': 'étapes',
+  'pretA': 'prêté à',
+  'recetteId': 'recette',
+  'moment': 'moment',
+  'millesime': 'millésime',
+  'producteur': 'producteur',
+  'accords': 'accords',
+  'codeBarres': 'code-barres',
+};
+
+/// « dateLu » → « date lu » pour un champ sans nom connu.
+String libelleChamp(String champ) =>
+    nomsChamps[champ] ??
+    champ
+        .replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}')
+        .trim();
+
+/// Valeur lisible : dates au format jj/mm/aaaa, oui / non, « — » si vide.
+String valeurLisible(Object? v) {
+  if (v == null || (v is String && v.trim().isEmpty)) {
+    return '—';
+  }
+  if (v is bool) {
+    return v ? 'oui' : 'non';
+  }
+  if (v is num) {
+    return v == v.roundToDouble() ? '${v.toInt()}' : '$v';
+  }
+  if (v is String) {
+    final d = RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(v)
+        ? DateTime.tryParse(v)
+        : null;
+    if (d != null) {
+      return '${deuxChiffres(d.day)}/${deuxChiffres(d.month)}/${d.year}';
+    }
+    return v;
+  }
+  return '…';
+}
+
+/// Ce qui a changé : « quantité : 2 → 3 · notes modifiées ». null pour un
+/// ajout, ou si on ne sait pas.
+String? detailModification(Modification m) {
+  final avant = m.avant;
+  if (avant == null || avant.isEmpty) {
+    return null;
+  }
+  return [
+    for (final MapEntry(key: k, value: ancien) in avant.entries)
+      if (ancien == '…' || m.element[k] is Map || m.element[k] is List)
+        '${libelleChamp(k)} modifié'
+      else
+        '${libelleChamp(k)} : ${valeurLisible(ancien)} → '
+            '${valeurLisible(m.element[k])}',
+  ].join(' · ');
 }
 
 /// « Dernières modifications » : qui a ajouté ou modifié quoi en ligne.
@@ -97,9 +186,13 @@ class ModificationsScreen extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
-                    '${nomsListes[m.cle] ?? m.cle} · ${m.par}, '
-                    '${quandModifie(m.le, now)}',
-                    maxLines: 2,
+                    [
+                      '${nomsListes[m.cle] ?? m.cle} · '
+                          '${m.ajout ? 'ajouté' : 'modifié'} par ${m.par}, '
+                          '${quandModifie(m.le, now)}',
+                      ?detailModification(m),
+                    ].join('\n'),
+                    maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

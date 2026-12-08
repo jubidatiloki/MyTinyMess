@@ -25,9 +25,10 @@ class CategorieAliment {
     'Condiments',
   ];
 
-  /// Catégories ajoutées après coup (0.16.0) : proposées une seule fois aux
-  /// listes déjà créées ; supprimées ensuite, elles ne reviennent pas.
-  static const ajouts = ['Fromages'];
+  /// Catégories ajoutées après coup (Fromages en 0.16.0, Boissons en
+  /// 0.28.0) : proposées une seule fois aux listes déjà créées ; supprimées
+  /// ensuite, elles ne reviennent pas.
+  static const ajouts = ['Fromages', 'Boissons'];
 }
 
 /// Liste des catégories d'aliments, modifiable dans les préférences.

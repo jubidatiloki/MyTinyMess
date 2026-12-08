@@ -223,6 +223,8 @@ class _RacineScreenState extends State<RacineScreen> {
       annuaire: widget.annuaire,
       ouvrirLien: widget.ouvrirLien,
       partager: widget.partager,
+      scanner: widget.scannerProduit,
+      recherche: widget.rechercheProduit,
     ),
     Section.frigo => ListeAlimentsScreen(
       preferences: widget.preferences,

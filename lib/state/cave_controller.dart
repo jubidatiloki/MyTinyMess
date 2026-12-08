@@ -83,6 +83,16 @@ class CaveController extends CollectionController<Bouteille> {
   String emplacementDe(Bouteille b) =>
       b.emplacement.libelle(lieux?.chemin(b.emplacement.lieuId));
 
+  /// Bouteille déjà scannée avec ce code-barres.
+  Bouteille? parCodeBarres(String code) {
+    for (final b in elements) {
+      if (b.codeBarres == code) {
+        return b;
+      }
+    }
+    return null;
+  }
+
   Future<void> ajouterBouteilles(String id, int n, {String? commentaire}) =>
       _modifier(id, (b) => b.ajouter(n, commentaire: commentaire));
 

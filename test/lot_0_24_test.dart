@@ -216,7 +216,8 @@ void main() {
     await lancer(tester, depot);
     await ouvrirMenu(tester, 'agenda');
     await toucher(tester, find.byKey(const Key('proposer-menu')));
-    await toucher(tester, find.text('Confirmer'));
+    expect(find.text('Menu de la semaine'), findsOneWidget);
+    await toucher(tester, find.byKey(const Key('valider-menu')));
     // Une seule recette de plat (le cocktail est une boisson).
     expect(find.textContaining('1 repas prévu'), findsOneWidget);
     await toucher(tester, find.text('OK'));

@@ -102,7 +102,7 @@ void main() {
     await tester.pumpAndSettle();
     // Chaque catégorie a son icône dans la liste qui s'ouvre.
     expect(find.byIcon(styleCategorie('Surgelés').icone), findsWidgets);
-    expect(find.byIcon(styleCategorie('Fromages').icone), findsWidgets);
+    expect(find.byKey(const Key('dessin-fromage')), findsWidgets);
     expect(CategorieAliment.parDefaut, contains('Fromages'));
   });
 }

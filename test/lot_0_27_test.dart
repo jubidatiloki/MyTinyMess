@@ -218,8 +218,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dernières modifications'), findsOneWidget);
     expect(find.text('Lait'), findsOneWidget);
-    expect(find.textContaining('Frigo · Alice'), findsOneWidget);
-    expect(find.textContaining('Frigo · bob'), findsOneWidget);
+    expect(find.textContaining('Frigo · ajouté par Alice'), findsOneWidget);
+    expect(find.textContaining('Frigo · ajouté par bob'), findsOneWidget);
   });
 
   test('règles Firestore : foyer partagé prévu', () {

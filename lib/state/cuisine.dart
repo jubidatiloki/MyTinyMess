@@ -4,6 +4,7 @@ import '../data/recherche_recettes.dart';
 import '../models/recette.dart';
 import 'agenda_controller.dart';
 import 'cave_controller.dart';
+import 'collection_controller.dart';
 import 'frigo_controller.dart';
 import 'recettes_controller.dart';
 
@@ -65,6 +66,25 @@ class Cuisine {
       final c = rang(a).compareTo(rang(b));
       return c != 0 ? c : indexes[a.id]!.compareTo(indexes[b.id]!);
     });
+  }
+
+  /// Ingrédients à acheter pour ces recettes : ni dans le frigo, ni déjà
+  /// sur la liste de courses, chacun une seule fois (avec la recette qui en
+  /// a besoin).
+  List<({Ingredient ingredient, Recette recette})> aAcheterPour(
+    Iterable<Recette> liste,
+  ) {
+    final noms = [
+      for (final a in frigo.elements)
+        if (a.enStock) a.nom,
+    ];
+    final vus = <String>{};
+    return [
+      for (final r in liste)
+        for (final i in recettes.analyser(r, noms).manquants)
+          if (!courses.contient(i.nom) && vus.add(normaliser(i.nom.trim())))
+            (ingredient: i, recette: r),
+    ];
   }
 
   /// Pour redessiner un écran dès que l'un d'eux change.

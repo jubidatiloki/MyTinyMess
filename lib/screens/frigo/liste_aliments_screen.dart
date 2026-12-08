@@ -98,11 +98,7 @@ class _ListeAlimentsScreenState extends State<ListeAlimentsScreen> {
               onPressed: () => Navigator.pop(context, c.nom),
               child: Row(
                 children: [
-                  Icon(
-                    styleCategorie(c.nom).icone,
-                    size: 20,
-                    color: styleCategorie(c.nom).couleur,
-                  ),
+                  IconeCategorie(c.nom, size: 20),
                   const SizedBox(width: 10),
                   Flexible(child: Text(c.nom)),
                 ],
@@ -425,12 +421,13 @@ class _LigneAliment extends StatelessWidget {
     return Opacity(
       opacity: a.enStock ? 1 : 0.5,
       child: CarteLigne(
-        leading: IconeCarree(
-          styleCategorie(a.categorie).icone,
+        leading: IconeCarree.avec(
           // Sans catégorie : la couleur d'alerte de la péremption.
-          couleur: a.categorie == null
-              ? alerte
-              : styleCategorie(a.categorie).couleur,
+          IconeCategorie(
+            a.categorie,
+            size: 20,
+            color: a.categorie == null ? alerte : null,
+          ),
         ),
         title: Text(titre),
         subtitle: Column(

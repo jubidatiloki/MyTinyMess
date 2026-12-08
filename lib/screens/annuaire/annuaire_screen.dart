@@ -68,6 +68,9 @@ class _AnnuaireScreenState extends State<AnnuaireScreen> {
   String? _etiquette;
   bool _favoris = false;
 
+  /// Groupes (types) repliés : seul leur titre reste affiché.
+  final Set<TypeAdresse> _replies = {};
+
   void _ajouter() => Navigator.push(
     context,
     MaterialPageRoute<void>(
@@ -169,13 +172,20 @@ class _AnnuaireScreenState extends State<AnnuaireScreen> {
           final types = c.types;
           final etiquettes = c.etiquettes;
           final (:type, :etiquette, :favoris, :liste) = _filtrage();
-          // Un titre devant chaque type, puis ses adresses.
+          // Un titre devant chaque type, puis ses adresses (sauf si le
+          // groupe est replié).
           final lignes = <Object>[];
+          final nombres = <TypeAdresse, int>{};
+          TypeAdresse? precedent;
           for (final a in liste) {
-            if (lignes.isEmpty || (lignes.last as Adresse).type != a.type) {
+            nombres[a.type] = (nombres[a.type] ?? 0) + 1;
+            if (a.type != precedent) {
               lignes.add(a.type);
+              precedent = a.type;
             }
-            lignes.add(a);
+            if (!_replies.contains(a.type)) {
+              lignes.add(a);
+            }
           }
           return Column(
             children: [
@@ -229,7 +239,7 @@ class _AnnuaireScreenState extends State<AnnuaireScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                         itemCount: lignes.length,
                         itemBuilder: (context, i) => switch (lignes[i]) {
-                          final TypeAdresse t => TitreSection(t.pluriel),
+                          final TypeAdresse t => _titreGroupe(t, nombres[t]!),
                           final Adresse a => _ligne(a),
                           _ => const SizedBox.shrink(),
                         },
@@ -242,9 +252,33 @@ class _AnnuaireScreenState extends State<AnnuaireScreen> {
     );
   }
 
+  /// Titre d'un groupe : touché, il replie ou déplie ses adresses.
+  Widget _titreGroupe(TypeAdresse t, int nombre) {
+    final replie = _replies.contains(t);
+    return InkWell(
+      key: Key('groupe-${t.name}'),
+      borderRadius: BorderRadius.circular(8),
+      onTap: () =>
+          setState(() => replie ? _replies.remove(t) : _replies.add(t)),
+      child: Row(
+        children: [
+          Expanded(child: TitreSection('${t.pluriel} ($nombre)')),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Icon(
+              replie ? Icons.expand_more : Icons.expand_less,
+              size: 20,
+              semanticLabel: replie ? 'Déplier' : 'Replier',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _ligne(Adresse a) {
     final details = [
-      [?a.description, ?a.lieu].join(' · '),
+      [?a.relation?.libelle, ?a.description, ?a.lieu].join(' · '),
       a.etiquettes.map((e) => '#$e').join(' '),
     ].where((t) => t.isNotEmpty).join('\n');
     return CarteLigne(

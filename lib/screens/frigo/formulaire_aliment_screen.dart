@@ -283,11 +283,7 @@ class _FormulaireAlimentScreenState extends State<FormulaireAlimentScreen> {
                     value: c.nom,
                     child: Row(
                       children: [
-                        Icon(
-                          styleCategorie(c.nom).icone,
-                          size: 20,
-                          color: styleCategorie(c.nom).couleur,
-                        ),
+                        IconeCategorie(c.nom, size: 20),
                         const SizedBox(width: 10),
                         Flexible(child: TexteAjuste(c.nom)),
                       ],

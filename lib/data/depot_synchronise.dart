@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import '../state/collection_controller.dart';
 import 'depot.dart';
@@ -86,7 +87,8 @@ class DepotSynchronise implements Depot {
       }
       presents.add(id);
       final texte = jsonCanonique(e);
-      if (connus[id] != texte) {
+      final ancien = connus[id];
+      if (ancien != texte) {
         connus[id] = texte;
         final ordre = ordres[id] ??= _prochainOrdre++;
         ecrits.add({
@@ -94,6 +96,11 @@ class DepotSynchronise implements Depot {
           champOrdre: ordre,
           if (_auteur != null) champPar: _auteur,
           if (_auteur != null) champLe: maintenant().toIso8601String(),
+          if (_auteur != null && ancien != null)
+            champAvant: champsModifies(
+              (jsonDecode(ancien) as Map).cast<String, dynamic>(),
+              e,
+            ),
         });
       }
     }
@@ -132,11 +139,13 @@ class DepotSynchronise implements Depot {
         }
         final le = DateTime.tryParse('${d[champLe] ?? ''}');
         if (le != null) {
+          final avant = d[champAvant];
           modifications[id] = Modification(
             cle: cle,
             element: e,
             par: '${d[champPar] ?? '?'}',
             le: le,
+            avant: avant is Map ? avant.cast<String, Object?>() : null,
           );
         }
       }
@@ -244,6 +253,7 @@ class Modification {
     required this.element,
     required this.par,
     required this.le,
+    this.avant,
   });
 
   /// Clé de la liste (« livres », « aliments »…).
@@ -251,4 +261,9 @@ class Modification {
   final Map<String, dynamic> element;
   final String par;
   final DateTime le;
+
+  /// Anciennes valeurs des champs modifiés ; null : élément ajouté.
+  final Map<String, Object?>? avant;
+
+  bool get ajout => avant == null;
 }

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../models/lieu.dart';
 import '../../data/liens.dart';
 import '../../data/partage_adresse.dart';
+import '../../data/recherche_produit.dart';
+import '../../models/lieu.dart';
 import '../../models/bouteille.dart';
 import '../../state/annuaire_controller.dart';
 import '../../state/cave_controller.dart';
@@ -11,7 +12,9 @@ import '../../state/types_bouteille_controller.dart';
 import '../../widgets/communs.dart';
 import '../../widgets/lieux.dart';
 import '../../widgets/page.dart';
+import '../bibliotheque/scanner_isbn_screen.dart';
 import '../frigo/quantite.dart';
+import '../repas/actions_repas.dart';
 import 'formulaire_bouteille_screen.dart';
 import 'types_bouteille_screen.dart';
 import 'vins_bus_screen.dart';
@@ -27,9 +30,17 @@ class ListeBouteillesScreen extends StatefulWidget {
     this.annuaire,
     this.ouvrirLien,
     this.partager,
+    this.scanner,
+    this.recherche,
   });
 
   final CaveController controller;
+
+  /// Scan du code-barres d'une bouteille (null : pas de caméra).
+  final ScannerProduit? scanner;
+
+  /// Recherche du produit scanné (Open Food Facts).
+  final RechercheProduit? recherche;
 
   /// Annuaire : d'où viennent les bouteilles.
   final AnnuaireController? annuaire;
@@ -71,7 +82,62 @@ class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
   bool _aBoire = false;
   String? _lieu;
 
-  Future<void> _ouvrir([Bouteille? bouteille]) async {
+  /// Scanne une bouteille : déjà connue, une de plus en stock ; sinon,
+  /// fiche pré-remplie (nom et producteur trouvés en ligne).
+  Future<void> _scanner() async {
+    final code = await widget.scanner!(context);
+    if (code == null || !mounted) {
+      return;
+    }
+    final c = widget.controller;
+    final connue = c.parCodeBarres(code);
+    if (connue != null) {
+      await c.ajouterBouteilles(connue.id, 1, commentaire: 'Scannée');
+      final b = c.parId(connue.id) ?? connue;
+      if (mounted) {
+        await informer(
+          context,
+          '« ${b.nom} » ajoutée : ${b.quantite} en stock.',
+        );
+      }
+      return;
+    }
+    InfosProduit? infos;
+    var horsLigne = false;
+    try {
+      infos = await widget.recherche?.chercher(code);
+    } catch (_) {
+      horsLigne = true;
+    }
+    if (!mounted) {
+      return;
+    }
+    if (infos == null) {
+      await informer(
+        context,
+        horsLigne
+            ? 'Recherche impossible (pas d\'Internet ?) : complétez la fiche.'
+            : 'Bouteille inconnue : complétez la fiche, elle sera reconnue la '
+                  'prochaine fois.',
+      );
+      if (!mounted) {
+        return;
+      }
+    }
+    final types = widget.types.elements;
+    await _ouvrir(
+      null,
+      Bouteille(
+        id: '',
+        nom: infos?.nom ?? '',
+        producteur: infos?.marque,
+        typeId: types.isEmpty ? 'rouge' : types.first.id,
+        codeBarres: code,
+      ),
+    );
+  }
+
+  Future<void> _ouvrir([Bouteille? bouteille, Bouteille? modele]) async {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -80,6 +146,7 @@ class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
           lieux: widget.lieux,
           types: widget.types,
           bouteille: bouteille,
+          modele: modele,
           lieuParDefaut: _lieu,
           annuaire: widget.annuaire,
           ouvrirLien: widget.ouvrirLien,
@@ -115,6 +182,13 @@ class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
       ),
       menu: widget.menu,
       actions: [
+        if (widget.scanner != null)
+          IconButton(
+            key: const Key('scanner-bouteille'),
+            tooltip: 'Scanner une bouteille',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: _scanner,
+          ),
         IconButton(
           key: const Key('vins-bus'),
           tooltip: 'Vins bus et dégustations',
@@ -138,7 +212,10 @@ class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
             onPressed: widget.onGererLieux,
           ),
       ],
-      bouton: BoutonAjout(libelle: 'Ajouter une bouteille', onPressed: _ouvrir),
+      bouton: BoutonAjout(
+        libelle: 'Ajouter une bouteille',
+        onPressed: () => _ouvrir(),
+      ),
       corps: ListenableBuilder(
         listenable: Listenable.merge([
           widget.controller,

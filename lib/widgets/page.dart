@@ -196,9 +196,15 @@ class CarteGroupe extends StatelessWidget {
 
 /// Icône dans un petit carré arrondi (début de ligne de réglage).
 class IconeCarree extends StatelessWidget {
-  const IconeCarree(this.icone, {super.key, this.couleur});
+  const IconeCarree(IconData this.icone, {super.key, this.couleur})
+    : enfant = null;
 
-  final IconData icone;
+  /// Avec un dessin à la place de l'icône (catégorie d'aliments…).
+  const IconeCarree.avec(Widget this.enfant, {super.key, this.couleur})
+    : icone = null;
+
+  final IconData? icone;
+  final Widget? enfant;
   final Color? couleur;
 
   @override
@@ -209,11 +215,12 @@ class IconeCarree extends StatelessWidget {
       color: PaletteOdv.de(context).champ,
       borderRadius: BorderRadius.circular(10),
     ),
-    child: Icon(icone, size: 20, color: couleur),
+    child: Center(child: enfant ?? Icon(icone, size: 20, color: couleur)),
   );
 }
 
-/// Ligne de liste présentée en carte arrondie (livres, vins…).
+/// Ligne de liste présentée en carte arrondie (livres, vins…), compacte
+/// pour voir plus de lignes à l'écran.
 class CarteLigne extends StatelessWidget {
   const CarteLigne({
     super.key,
@@ -237,7 +244,7 @@ class CarteLigne extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.only(bottom: 6),
     child: Card(
       clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(
@@ -245,7 +252,11 @@ class CarteLigne extends StatelessWidget {
           final boutons = actions;
           final dessous = boutons != null && contraintes.maxWidth < 480;
           final ligne = ListTile(
-            contentPadding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+            dense: true,
+            visualDensity: const VisualDensity(vertical: -2),
+            minVerticalPadding: 6,
+            horizontalTitleGap: 12,
+            contentPadding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
             leading: leading,
             title: title,
             subtitle: subtitle,
@@ -274,7 +285,7 @@ class CarteLigne extends StatelessWidget {
               children: [
                 ligne,
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 10, 4),
+                  padding: const EdgeInsets.fromLTRB(12, 0, 8, 2),
                   child: Wrap(
                     alignment: WrapAlignment.end,
                     crossAxisAlignment: WrapCrossAlignment.center,

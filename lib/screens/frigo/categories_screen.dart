@@ -63,10 +63,7 @@ class CategoriesScreen extends StatelessWidget {
             for (final c in categories.elements)
               CarteLigne(
                 key: Key('categorie-${c.nom}'),
-                leading: IconeCarree(
-                  styleCategorie(c.nom).icone,
-                  couleur: styleCategorie(c.nom).couleur,
-                ),
+                leading: IconeCarree.avec(IconeCategorie(c.nom, size: 20)),
                 title: Text(c.nom),
                 subtitle: Text(_resume(frigo.dansCategorie(c.nom).length)),
                 onTap: () => _editer(context, c),

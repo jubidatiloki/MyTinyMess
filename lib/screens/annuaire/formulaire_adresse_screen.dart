@@ -37,6 +37,7 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
   late final Adresse? _a = widget.adresse;
   late TypeAdresse _type =
       _a?.type ?? widget.typeParDefaut ?? TypeAdresse.personne;
+  late RelationPersonne? _relation = _a?.relation;
   late bool _favori = _a?.favori ?? false;
   late final _nom = TextEditingController(text: _a?.nom);
   late final _description = TextEditingController(text: _a?.description);
@@ -143,6 +144,7 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
             ? Anniversaire.lire(_anniversaire.text)
             : null,
         idees: _type == TypeAdresse.personne ? texteOuNull(_idees.text) : null,
+        relation: _type == TypeAdresse.personne ? _relation : null,
       ),
     );
     if (mounted) {
@@ -242,6 +244,25 @@ class _FormulaireAdresseScreenState extends State<FormulaireAdresseScreen> {
                 onChanged: (t) => setState(() => _type = t ?? _type),
               ),
             ),
+            if (_type == TypeAdresse.personne)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 18),
+                child: DropdownButtonFormField<RelationPersonne?>(
+                  key: const Key('champ-adresse-relation'),
+                  initialValue: _relation,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Famille, ami, collègue…',
+                    prefixIcon: Icon(Icons.diversity_3_outlined),
+                  ),
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('—')),
+                    for (final r in RelationPersonne.values)
+                      DropdownMenuItem(value: r, child: Text(r.libelle)),
+                  ],
+                  onChanged: (r) => setState(() => _relation = r),
+                ),
+              ),
             if (_type == TypeAdresse.personne)
               _champ(
                 'anniversaire',

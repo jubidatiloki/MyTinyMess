@@ -23,6 +23,7 @@ class FormulaireBouteilleScreen extends StatefulWidget {
     required this.lieux,
     required this.types,
     this.bouteille,
+    this.modele,
     this.lieuParDefaut,
     this.annuaire,
     this.ouvrirLien,
@@ -33,6 +34,9 @@ class FormulaireBouteilleScreen extends StatefulWidget {
   final LieuxController lieux;
   final TypesBouteilleController types;
   final Bouteille? bouteille;
+
+  /// Nouvelle bouteille pré-remplie (produit scanné).
+  final Bouteille? modele;
 
   /// Annuaire, pour dire d'où vient la bouteille (sinon, pas de champ).
   final AnnuaireController? annuaire;
@@ -50,28 +54,33 @@ class FormulaireBouteilleScreen extends StatefulWidget {
 class _FormulaireBouteilleScreenState extends State<FormulaireBouteilleScreen> {
   final _form = GlobalKey<FormState>();
   late final Bouteille? _b = widget.bouteille;
-  late final _nom = TextEditingController(text: _b?.nom);
-  late final _producteur = TextEditingController(text: _b?.producteur);
-  late final _appellation = TextEditingController(text: _b?.appellation);
-  late final _region = TextEditingController(text: _b?.region);
+
+  /// Valeurs de départ : la bouteille modifiée, ou le produit scanné.
+  late final Bouteille? _depart = widget.bouteille ?? widget.modele;
+  late final _nom = TextEditingController(text: _depart?.nom);
+  late final _producteur = TextEditingController(text: _depart?.producteur);
+  late final _appellation = TextEditingController(text: _depart?.appellation);
+  late final _region = TextEditingController(text: _depart?.region);
   late final _millesime = TextEditingController(
-    text: _b?.millesime?.toString(),
+    text: _depart?.millesime?.toString(),
   );
   late final _aBoireAvant = TextEditingController(
-    text: _b?.aBoireAvant?.toString(),
+    text: _depart?.aBoireAvant?.toString(),
   );
   late final _quantite = TextEditingController(text: '1');
   late String? _lieu = _b != null
       ? _b.emplacement.lieuId
       : widget.lieuParDefaut ?? widget.lieux.seulLieu(TypeLieu.cave);
-  late final _rangee = TextEditingController(text: _b?.emplacement.rangee);
-  late final _colonne = TextEditingController(text: _b?.emplacement.colonne);
-  late final _notes = TextEditingController(text: _b?.notes);
-  late final _accords = TextEditingController(text: _b?.accords);
-  late int? _niveau = _b?.niveau;
-  late String? _adresse = _b?.adresseId;
+  late final _rangee = TextEditingController(text: _depart?.emplacement.rangee);
+  late final _colonne = TextEditingController(
+    text: _depart?.emplacement.colonne,
+  );
+  late final _notes = TextEditingController(text: _depart?.notes);
+  late final _accords = TextEditingController(text: _depart?.accords);
+  late int? _niveau = _depart?.niveau;
+  late String? _adresse = _depart?.adresseId;
   late String? _typeId =
-      _b?.typeId ??
+      _depart?.typeId ??
       (widget.types.elements.isEmpty ? null : widget.types.elements.first.id);
 
   bool get _modification => _b != null;
@@ -125,6 +134,7 @@ class _FormulaireBouteilleScreenState extends State<FormulaireBouteilleScreen> {
       niveau: _niveau,
       adresseId: _adresse,
       accords: texteOuNull(_accords.text),
+      codeBarres: _depart?.codeBarres,
       // En modification, le stock ne change que par les boutons + / -.
       quantite: _b?.quantite ?? 0,
       mouvements: _b?.mouvements ?? const [],
@@ -276,7 +286,8 @@ class _FormulaireBouteilleScreenState extends State<FormulaireBouteilleScreen> {
                 },
               ),
             ],
-            if (_modification && b!.enStock) ...[
+            // Bouteille entamée : ce qu'il en reste, dès l'ajout.
+            if (!_modification || b!.enStock) ...[
               espace,
               CurseurNiveau(
                 niveau: _niveau,

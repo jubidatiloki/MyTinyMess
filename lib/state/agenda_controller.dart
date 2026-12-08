@@ -102,6 +102,24 @@ class RepasController extends CollectionController<RepasPrevu> {
     Iterable<DateTime> jours,
     Iterable<Recette> candidats,
   ) async {
+    final plan = planifierMenu(jours, candidats);
+    await prevoirMenu(plan);
+    return plan.length;
+  }
+
+  /// Enregistre les repas d'un menu proposé.
+  Future<void> prevoirMenu(Iterable<RepasPropose> plan) async {
+    for (final p in plan) {
+      await prevoir(p.jour, p.moment, recette: p.recette);
+    }
+  }
+
+  /// Menu proposé pour les repas libres de ces jours, sans rien enregistrer
+  /// (voir [proposerMenu]).
+  List<RepasPropose> planifierMenu(
+    Iterable<DateTime> jours,
+    Iterable<Recette> candidats,
+  ) {
     final dejaPrevues = {
       for (final j in jours)
         for (final m in MomentRepas.values) ?du(j, m)?.recetteId,
@@ -110,15 +128,14 @@ class RepasController extends CollectionController<RepasPrevu> {
       for (final r in candidats)
         if (dejaPrevues.add(r.id)) r,
     ];
-    var n = 0;
+    final plan = <RepasPropose>[];
     for (final (jour, moment) in libres(jours)) {
-      if (n >= restants.length) {
+      if (plan.length >= restants.length) {
         break;
       }
-      await prevoir(jour, moment, recette: restants[n]);
-      n++;
+      plan.add((jour: jour, moment: moment, recette: restants[plan.length]));
     }
-    return n;
+    return plan;
   }
 
   /// Repas prévus du jour [debut] (inclus) à [debut] + [jours] (exclu).
@@ -130,6 +147,9 @@ class RepasController extends CollectionController<RepasPrevu> {
         .toList();
   }
 }
+
+/// Repas d'un menu proposé (pas encore enregistré).
+typedef RepasPropose = ({DateTime jour, MomentRepas moment, Recette recette});
 
 /// Liste de courses (clé `courses`).
 class CoursesController extends CollectionController<ArticleCourses> {
