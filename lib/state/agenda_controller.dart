@@ -213,6 +213,14 @@ class CoursesController extends CollectionController<ArticleCourses> {
     }
   }
 
+  /// Change la quantité d'un article (vide : sans quantité).
+  Future<void> changerQuantite(String id, String? quantite) async {
+    final a = parId(id);
+    if (a != null) {
+      await enregistrer(a.avecQuantite(quantite));
+    }
+  }
+
   Future<void> supprimerCoches() async {
     for (final a in elements.where((a) => a.coche).toList()) {
       await supprimer(a.id);

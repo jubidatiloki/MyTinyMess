@@ -836,37 +836,58 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
 
   @override
   Widget build(BuildContext context) {
+    // Téléphone : la fenêtre prend presque toute la largeur.
+    final etroit = MediaQuery.sizeOf(context).width < 500;
     return AlertDialog(
+      scrollable: true,
+      insetPadding: etroit
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 24)
+          : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      contentPadding: EdgeInsets.fromLTRB(
+        etroit ? 16 : 24,
+        16,
+        etroit ? 16 : 24,
+        0,
+      ),
+      titlePadding: EdgeInsets.fromLTRB(
+        etroit ? 16 : 24,
+        20,
+        etroit ? 16 : 24,
+        0,
+      ),
       title: Text(
         widget.evenement == null
             ? 'Ajouter à l\'agenda'
             : 'Modifier : ${_type.libelle.toLowerCase()}',
       ),
       content: SizedBox(
-        width: 380,
+        width: 400,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final t in TypeEvenement.values)
-                  ChoiceChip(
-                    key: Key('type-evenement-${t.name}'),
-                    avatar: Icon(
-                      iconeTypeEvenement(t),
-                      size: 18,
-                      color: couleurTypeEvenement(t),
-                    ),
-                    label: Text(t.libelle),
-                    selected: _type == t,
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() => _type = t),
-                  ),
-              ],
-            ),
+            // Les 4 sortes en 2 × 2, de même largeur.
+            for (final ligne in [
+              TypeEvenement.values.sublist(0, 2),
+              TypeEvenement.values.sublist(2),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    for (final (i, t) in ligne.indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: _ChoixType(
+                          type: t,
+                          choisi: _type == t,
+                          onChoisir: () => setState(() => _type = t),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             const SizedBox(height: 12),
             TextField(
               key: const Key('champ-titre-evenement'),
@@ -889,34 +910,42 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
               ),
             if (!_vraimentSansDate) ...[
               const SizedBox(height: 12),
+              _BoutonChamp(
+                key: const Key('date-evenement'),
+                icone: Icons.event_outlined,
+                texte: jourEnLettres(_date),
+                onPressed: () async {
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: _date,
+                    firstDate: DateTime(_date.year - 2),
+                    lastDate: DateTime(_date.year + 5),
+                  );
+                  if (d != null) {
+                    setState(() => _date = d);
+                  }
+                },
+              ),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.event_outlined),
-                      label: Text(jourCourt(_date)),
+                    child: _BoutonChamp(
+                      key: const Key('heure-evenement'),
+                      icone: Icons.schedule,
+                      texte: _heure ?? 'Toute la journée',
                       onPressed: () async {
-                        final d = await showDatePicker(
-                          context: context,
-                          initialDate: _date,
-                          firstDate: DateTime(_date.year - 2),
-                          lastDate: DateTime(_date.year + 5),
-                        );
-                        if (d != null) {
-                          setState(() => _date = d);
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.schedule),
-                      label: Text(_heure ?? 'Journée'),
-                      onPressed: () async {
+                        final debut = Evenement(
+                          id: '',
+                          titre: '',
+                          date: _date,
+                          heure: _heure,
+                        ).debutLe(_date);
                         final t = await showTimePicker(
                           context: context,
-                          initialTime: const TimeOfDay(hour: 12, minute: 0),
+                          initialTime: debut == null
+                              ? const TimeOfDay(hour: 12, minute: 0)
+                              : TimeOfDay.fromDateTime(debut),
                         );
                         if (t != null) {
                           setState(
@@ -978,4 +1007,86 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
       ],
     );
   }
+}
+
+/// Case d'une sorte d'événement (rendez-vous, activité…) dans la fenêtre.
+class _ChoixType extends StatelessWidget {
+  const _ChoixType({
+    required this.type,
+    required this.choisi,
+    required this.onChoisir,
+  });
+
+  final TypeEvenement type;
+  final bool choisi;
+  final VoidCallback onChoisir;
+
+  @override
+  Widget build(BuildContext context) {
+    final couleur = couleurTypeEvenement(type);
+    final p = PaletteOdv.de(context);
+    return Material(
+      key: Key('type-evenement-${type.name}'),
+      color: choisi ? couleur.withValues(alpha: 0.18) : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: choisi ? couleur : p.texteSecondaire.withValues(alpha: 0.3),
+          width: choisi ? 2 : 1,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onChoisir,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          child: Row(
+            children: [
+              Icon(iconeTypeEvenement(type), size: 20, color: couleur),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TexteAjuste(
+                  type.libelle,
+                  style: TextStyle(
+                    fontWeight: choisi ? FontWeight.w600 : FontWeight.normal,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bouton pleine largeur, texte à gauche sur une seule ligne (date, heure).
+class _BoutonChamp extends StatelessWidget {
+  const _BoutonChamp({
+    super.key,
+    required this.icone,
+    required this.texte,
+    required this.onPressed,
+  });
+
+  final IconData icone;
+  final String texte;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    style: OutlinedButton.styleFrom(
+      alignment: AlignmentDirectional.centerStart,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    onPressed: onPressed,
+    child: Row(
+      children: [
+        Icon(icone, size: 20),
+        const SizedBox(width: 10),
+        Expanded(child: TexteAjuste(texte)),
+      ],
+    ),
+  );
 }

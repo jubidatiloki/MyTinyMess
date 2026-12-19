@@ -199,8 +199,9 @@ class PreferencesScreen extends StatelessWidget {
                     ),
                     title: const Text('Notifications de rappel'),
                     subtitle: const Text(
-                      'Chaque matin à 8 h : agenda du jour, anniversaires et '
-                      'aliments à consommer',
+                      'Chaque matin à 8 h : agenda du jour, anniversaires '
+                      '(une semaine avant, la veille et le jour même) et '
+                      'aliments à consommer. Rendez-vous : 30 min avant.',
                     ),
                     value: controller.rappels,
                     onChanged: (v) =>

@@ -5,6 +5,11 @@ import '../theme.dart';
 /// Largeur maximale du contenu des pages (lisible sur grand écran).
 const largeurContenu = 760.0;
 
+/// Zone (à gauche) où un glissement vers la droite ouvre le menu : un quart
+/// de l'écran, entre 40 et 160 px.
+double largeurGlissementMenu(double largeurEcran) =>
+    (largeurEcran / 4).clamp(40.0, 160.0);
+
 /// Limite la largeur de [child] et le centre.
 class Centre extends StatelessWidget {
   const Centre({super.key, required this.child, this.largeur = largeurContenu});
@@ -67,6 +72,12 @@ class PageOdv extends StatelessWidget {
             : 0.0;
         return Scaffold(
           drawer: menu,
+          // Le menu s'ouvre en glissant vers la droite depuis le quart gauche
+          // de l'écran (le bord seul est pris par le geste « retour »
+          // d'Android) ; il se ferme en glissant vers la gauche.
+          drawerEdgeDragWidth: menu == null
+              ? null
+              : largeurGlissementMenu(contraintes.maxWidth),
           appBar: AppBar(
             toolbarHeight: sousTitre == null ? 64 : 72,
             // Avec ☰, le bouton occupe déjà la place à gauche.

@@ -86,6 +86,21 @@ class Evenement {
   /// Jours où une chose à faire répétée a été faite.
   final Set<DateTime> faits;
 
+  /// Début ce jour-là d'après [heure] « 14:30 » (null sans heure lisible).
+  DateTime? debutLe(DateTime jour) {
+    final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(heure ?? '');
+    if (m == null) {
+      return null;
+    }
+    return DateTime(
+      jour.year,
+      jour.month,
+      jour.day,
+      int.parse(m.group(1)!),
+      int.parse(m.group(2)!),
+    );
+  }
+
   /// L'événement a-t-il lieu ce jour-là (répétitions comprises) ?
   bool tombeLe(DateTime jour) {
     if (sansDate) {
@@ -251,6 +266,15 @@ class ArticleCourses {
 
   /// D'où vient l'article : « Frigo », « Recette : Quiche lorraine »…
   final String? origine;
+
+  /// Même article avec une autre quantité (vide : sans quantité).
+  ArticleCourses avecQuantite(String? q) => ArticleCourses(
+    id: id,
+    nom: nom,
+    quantite: q == null || q.trim().isEmpty ? null : q.trim(),
+    coche: coche,
+    origine: origine,
+  );
 
   ArticleCourses avecCoche(bool c) => ArticleCourses(
     id: id,

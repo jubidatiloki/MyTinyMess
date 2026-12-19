@@ -30,7 +30,7 @@ class NotifieurAndroid implements Notifieur {
       'rappels',
       'Rappels',
       channelDescription:
-          'Aliments à consommer, agenda du jour et anniversaires',
+          'Aliments à consommer, agenda, rendez-vous et anniversaires',
       importance: Importance.defaultImportance,
       priority: Priority.defaultPriority,
     ),

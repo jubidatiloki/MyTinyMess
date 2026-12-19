@@ -26,6 +26,12 @@ class Rappel {
 /// Heure des rappels du matin.
 const heureRappels = 8;
 
+/// Délai entre le rappel d'un rendez-vous (avec une heure) et son début.
+const minutesAvantRendezVous = 30;
+
+/// Premier identifiant des rappels de rendez-vous (jour × 100 + rang).
+const _idRendezVous = 1000;
+
 /// Événements de la journée qui méritent un rappel : tout sauf les choses
 /// à faire déjà cochées. Triés par heure.
 List<Evenement> evenementsARappeler(
@@ -59,8 +65,10 @@ String _liste(Iterable<String> noms) {
 }
 
 /// Rappels des [jours] prochains jours, à [heureRappels] h chaque matin :
-/// l'agenda du jour, les anniversaires et les aliments à consommer. Les
-/// rappels déjà passés sont ignorés.
+/// l'agenda du jour, les anniversaires (une semaine avant, la veille et le
+/// jour même) et les aliments à consommer ; et chaque rendez-vous qui a une
+/// heure, [minutesAvantRendezVous] minutes avant. Les rappels déjà passés
+/// sont ignorés.
 List<Rappel> rappelsAPrevoir({
   required DateTime maintenant,
   required FrigoController frigo,
@@ -72,6 +80,28 @@ List<Rappel> rappelsAPrevoir({
   final debut = jourDe(maintenant);
   for (var n = 0; n < jours; n++) {
     final jour = DateTime(debut.year, debut.month, debut.day + n);
+    // Rendez-vous de la journée, un peu avant l\'heure.
+    var rang = 0;
+    for (final e in evenementsARappeler(evenements, jour)) {
+      final debut = e.debutLe(jour);
+      if (debut == null || rang >= 100) {
+        continue;
+      }
+      final rappel = debut.subtract(
+        const Duration(minutes: minutesAvantRendezVous),
+      );
+      if (rappel.isBefore(maintenant)) {
+        continue;
+      }
+      resultat.add(
+        Rappel(
+          id: _idRendezVous + n * 100 + rang++,
+          quand: rappel,
+          titre: '${e.type.libelle} à ${e.heure}',
+          texte: e.notes.isEmpty ? e.titre : '${e.titre} · ${e.notes}',
+        ),
+      );
+    }
     final quand = DateTime(jour.year, jour.month, jour.day, heureRappels);
     if (quand.isBefore(maintenant)) {
       continue;
@@ -105,6 +135,35 @@ List<Rappel> rappelsAPrevoir({
             anniversaires.map((a) {
               final age = a.anniversaire!.ageEn(jour.year);
               return age == null ? a.nom : '${a.nom} ($age ans)';
+            }),
+          ),
+        ),
+      );
+    }
+    // Anniversaires à venir : dans une semaine, et demain.
+    for (final (decalage, sorte, quandTexte) in const [
+      (7, 4, 'dans une semaine'),
+      (1, 5, 'demain'),
+    ]) {
+      final plusTard = DateTime(jour.year, jour.month, jour.day + decalage);
+      final proches = anniversairesLe(annuaire, plusTard);
+      if (proches.isEmpty) {
+        continue;
+      }
+      resultat.add(
+        Rappel(
+          id: base + sorte,
+          quand: quand,
+          titre: proches.length == 1
+              ? 'Anniversaire de ${proches.single.nom} $quandTexte'
+              : '${proches.length} anniversaires $quandTexte',
+          texte: _liste(
+            proches.map((a) {
+              final age = a.anniversaire!.ageEn(plusTard.year);
+              final date = '${plusTard.day}/${plusTard.month}';
+              return age == null
+                  ? '${a.nom} (le $date)'
+                  : '${a.nom} ($age ans le $date)';
             }),
           ),
         ),

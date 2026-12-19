@@ -35,6 +35,30 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.29.0', '19/12/2026', [
+    Nouveaute(
+      _a,
+      'Rappels d\'anniversaire une semaine avant, la veille et le jour même.',
+    ),
+    Nouveaute(
+      _a,
+      'Rappel des rendez-vous 30 minutes avant l\'heure (sur le téléphone).',
+    ),
+    Nouveaute(
+      _a,
+      'Courses : appui long sur un article pour changer sa quantité (+ et −).',
+    ),
+    Nouveaute(
+      _m,
+      'Agenda : fenêtre d\'ajout plus lisible sur téléphone (sortes en 2 × 2, '
+      'date et heure en entier).',
+    ),
+    Nouveaute(
+      _m,
+      'Le menu s\'ouvre en glissant le doigt vers la droite depuis la gauche '
+      'de l\'écran, et se ferme en glissant vers la gauche.',
+    ),
+  ]),
   VersionApp('0.28.0', '08/12/2026', [
     Nouveaute(
       _a,

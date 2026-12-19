@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/agenda.dart';
+import '../../state/agenda_controller.dart';
 import '../../state/collection_controller.dart';
 import '../../state/cuisine.dart';
 import '../../theme.dart';
@@ -220,28 +221,137 @@ class _Article extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Card(
         clipBehavior: Clip.antiAlias,
-        child: CheckboxListTile(
-          value: a.coche,
-          onChanged: (_) => cuisine.courses.basculer(a.id),
-          controlAffinity: ListTileControlAffinity.leading,
-          activeColor: vertOdv,
-          title: Text(
-            a.nom,
-            style: a.coche
-                ? TextStyle(
-                    decoration: TextDecoration.lineThrough,
-                    color: p.texteSecondaire,
-                  )
-                : null,
-          ),
-          subtitle: details.isEmpty ? null : Text(details),
-          secondary: IconButton(
-            tooltip: 'Retirer de la liste',
-            icon: const Icon(Icons.close),
-            onPressed: () => cuisine.courses.supprimer(a.id),
+        // Appui long : modifier la quantité.
+        child: GestureDetector(
+          onLongPress: () => modifierQuantite(context, cuisine.courses, a),
+          child: CheckboxListTile(
+            value: a.coche,
+            onChanged: (_) => cuisine.courses.basculer(a.id),
+            controlAffinity: ListTileControlAffinity.leading,
+            activeColor: vertOdv,
+            title: Text(
+              a.nom,
+              style: a.coche
+                  ? TextStyle(
+                      decoration: TextDecoration.lineThrough,
+                      color: p.texteSecondaire,
+                    )
+                  : null,
+            ),
+            subtitle: details.isEmpty ? null : Text(details),
+            secondary: IconButton(
+              tooltip: 'Retirer de la liste',
+              icon: const Icon(Icons.close),
+              onPressed: () => cuisine.courses.supprimer(a.id),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Ajoute [pas] au nombre en tête de la quantité (« 2 » → « 3 »,
+/// « 500 g » → « 501 g ») ; vide, part de 1 ; sans nombre, rien ne change.
+/// Jamais sous 1.
+String quantitePlusMoins(String? quantite, int pas) {
+  final q = (quantite ?? '').trim();
+  final m = RegExp(r'^(\d+)(.*)$').firstMatch(q);
+  if (m == null) {
+    return q.isEmpty ? (pas > 0 ? '2' : '1') : q;
+  }
+  final n = int.parse(m.group(1)!) + pas;
+  return '${n < 1 ? 1 : n}${m.group(2)}';
+}
+
+/// Fenêtre « Quantité » d'un article de la liste de courses.
+Future<void> modifierQuantite(
+  BuildContext context,
+  CoursesController courses,
+  ArticleCourses article,
+) => showDialog<void>(
+  context: context,
+  builder: (_) => _DialogueQuantite(courses: courses, article: article),
+);
+
+class _DialogueQuantite extends StatefulWidget {
+  const _DialogueQuantite({required this.courses, required this.article});
+
+  final CoursesController courses;
+  final ArticleCourses article;
+
+  @override
+  State<_DialogueQuantite> createState() => _DialogueQuantiteState();
+}
+
+class _DialogueQuantiteState extends State<_DialogueQuantite> {
+  late final _quantite = TextEditingController(text: widget.article.quantite);
+
+  @override
+  void dispose() {
+    _quantite.dispose();
+    super.dispose();
+  }
+
+  void _ajuster(int pas) {
+    final q = quantitePlusMoins(_quantite.text, pas);
+    _quantite.value = TextEditingValue(
+      text: q,
+      selection: TextSelection.collapsed(offset: q.length),
+    );
+  }
+
+  Future<void> _valider() async {
+    await widget.courses.changerQuantite(widget.article.id, _quantite.text);
+    if (mounted) {
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.article.nom),
+    content: Row(
+      children: [
+        IconButton.outlined(
+          key: const Key('quantite-moins'),
+          tooltip: 'Un de moins',
+          icon: const Icon(Icons.remove),
+          onPressed: () => _ajuster(-1),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextField(
+            key: const Key('champ-quantite-article'),
+            controller: _quantite,
+            autofocus: true,
+            textAlign: TextAlign.center,
+            decoration: const InputDecoration(
+              labelText: 'Quantité',
+              hintText: '2, 500 g, 1 l…',
+            ),
+            onSubmitted: (_) => _valider(),
+          ),
+        ),
+        const SizedBox(width: 8),
+        IconButton.outlined(
+          key: const Key('quantite-plus'),
+          tooltip: 'Un de plus',
+          icon: const Icon(Icons.add),
+          onPressed: () => _ajuster(1),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Annuler'),
+      ),
+      FilledButton(
+        key: const Key('valider-quantite'),
+        onPressed: _valider,
+        child: const Text('Enregistrer'),
+      ),
+    ],
+  );
 }
