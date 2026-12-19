@@ -8,11 +8,21 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_tiny_mess/theme.dart';
 import 'package:my_tiny_mess/widgets/icone_app.dart';
 
-Future<void> _ecrire(String chemin, int taille, PeintreIcone peintre) async {
+Future<void> _ecrire(
+  String chemin,
+  int taille,
+  PeintreIcone peintre, {
+  Color? fond,
+}) async {
   final enregistreur = ui.PictureRecorder();
-  peintre.paint(Canvas(enregistreur), Size.square(taille.toDouble()));
+  final toile = Canvas(enregistreur);
+  if (fond != null) {
+    toile.drawColor(fond, BlendMode.src);
+  }
+  peintre.paint(toile, Size.square(taille.toDouble()));
   final image = await enregistreur.endRecording().toImage(taille, taille);
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   File(chemin)
@@ -32,6 +42,13 @@ void main() {
         'assets/icone/icone_premier_plan.png',
         1024,
         const PeintreIcone(fond: false),
+      );
+      // iPhone : carré opaque (iOS arrondit lui-même les coins).
+      await _ecrire(
+        'web/icons/apple-touch-icon.png',
+        180,
+        const PeintreIcone(),
+        fond: vertOdv,
       );
     });
     expect(File('assets/icone/icone.png').existsSync(), isTrue);
