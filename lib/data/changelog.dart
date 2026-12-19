@@ -35,6 +35,18 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.29.1', '19/12/2026', [
+    Nouveaute(
+      _c,
+      'Scan d\'un livre : beaucoup plus de livres et de mangas reconnus, grâce '
+      'au catalogue de la Bibliothèque nationale de France et à Inventaire.',
+    ),
+    Nouveaute(
+      _m,
+      'Scan d\'un livre : la série et le numéro du tome sont remplis '
+      'automatiquement quand ils sont connus.',
+    ),
+  ]),
   VersionApp('0.29.0', '19/12/2026', [
     Nouveaute(
       _a,

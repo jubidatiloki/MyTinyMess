@@ -66,6 +66,7 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
   late final _personne = TextEditingController(text: widget.livre?.personne);
   late final _notes = TextEditingController(text: widget.livre?.notes);
   late final _serie = TextEditingController(text: widget.livre?.serie);
+  final _focusSerie = FocusNode();
   late final _tome = TextEditingController(
     text: widget.livre?.tome?.toString(),
   );
@@ -154,6 +155,11 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
         remplir(_titre, infos.titre);
         remplir(_auteur, infos.auteur);
         remplir(_annee, infos.annee?.toString());
+        // Série et tome ensemble : ne pas mélanger avec une saisie.
+        if (_serie.text.trim().isEmpty && _tome.text.trim().isEmpty) {
+          remplir(_serie, infos.serie);
+          remplir(_tome, infos.tome?.toString());
+        }
         // Genre trouvé en ligne (souvent en anglais) → genre de la liste.
         if (_genre == null) {
           setState(() => _genre = genreDepuis(infos.genre));
@@ -195,6 +201,7 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
     ]) {
       c.dispose();
     }
+    _focusSerie.dispose();
     super.dispose();
   }
 
@@ -385,7 +392,8 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
                 Expanded(
                   flex: 3,
                   child: Autocomplete<String>(
-                    initialValue: TextEditingValue(text: _serie.text),
+                    textEditingController: _serie,
+                    focusNode: _focusSerie,
                     optionsBuilder: (v) {
                       final t = normaliser(v.text.trim());
                       return t.isEmpty
@@ -394,13 +402,13 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
                               (s) => normaliser(s).contains(t),
                             );
                     },
-                    onSelected: (s) => setState(() => _serie.text = s),
+                    onSelected: (_) => setState(() {}),
                     fieldViewBuilder: (context, controleur, focus, valider) {
                       return TextFormField(
                         key: const Key('champ-serie'),
                         controller: controleur,
                         focusNode: focus,
-                        onChanged: (t) => setState(() => _serie.text = t),
+                        onChanged: (_) => setState(() {}),
                         decoration: const InputDecoration(
                           labelText: 'Série',
                           hintText: 'Astérix, Harry Potter…',

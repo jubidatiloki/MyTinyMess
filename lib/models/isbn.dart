@@ -35,6 +35,23 @@ String versIsbn13(String isbn) {
   return '$base${(10 - somme % 10) % 10}';
 }
 
+/// ISBN-13 en 978 → ancien ISBN-10 ; null s'il n'en a pas (979).
+String? versIsbn10(String isbn) {
+  if (isbn.length == 10) {
+    return isbn;
+  }
+  if (!isbn.startsWith('978')) {
+    return null;
+  }
+  final base = isbn.substring(3, 12);
+  var somme = 0;
+  for (var i = 0; i < 9; i++) {
+    somme += int.parse(base[i]) * (10 - i);
+  }
+  final cle = (11 - somme % 11) % 11;
+  return '$base${cle == 10 ? 'X' : cle}';
+}
+
 bool _cle13Valide(String isbn) {
   var somme = 0;
   for (var i = 0; i < 13; i++) {

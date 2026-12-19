@@ -41,6 +41,8 @@ class _RechercheFausse implements RechercheIsbn {
           titre: 'Le Petit Prince',
           auteur: 'Antoine de Saint-Exupéry',
           annee: 1943,
+          serie: 'Saint-Ex',
+          tome: 3,
         )
       : null;
 }
@@ -669,6 +671,7 @@ void main() {
     await tester.tap(find.byKey(const Key('bouton-enregistrer')));
     await tester.pumpAndSettle();
     expect(find.text('Le Petit Prince'), findsOneWidget);
+    expect(find.textContaining('Saint-Ex · tome 3'), findsOneWidget);
     expect(
       Livre.fromJson((await depot.lire('livres')).single).isbn,
       _isbnConnu,
