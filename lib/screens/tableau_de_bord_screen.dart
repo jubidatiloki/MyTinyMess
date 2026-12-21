@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/agenda.dart';
 import 'agenda/agenda_screen.dart';
+import 'repas/batch_cooking_screen.dart';
 import 'cave/liste_bouteilles_screen.dart';
 import '../models/lieu.dart';
 import '../models/section.dart';
@@ -64,6 +65,23 @@ class TableauDeBordScreen extends StatelessWidget {
       sousTitre: 'Vos collections en un coup d\'œil',
       menu: menu,
       actions: [
+        // Au supermarché : la liste de courses en un geste.
+        ListenableBuilder(
+          listenable: cuisine.courses,
+          builder: (context, _) {
+            final n = cuisine.courses.nombreAAcheter;
+            return IconButton(
+              key: const Key('acces-courses'),
+              tooltip: 'Liste de courses',
+              icon: Badge(
+                isLabelVisible: n > 0,
+                label: Text('$n'),
+                child: const Icon(Icons.shopping_cart_outlined),
+              ),
+              onPressed: () => onOuvrir(Section.courses),
+            );
+          },
+        ),
         if (onRechercher != null)
           IconButton(
             key: const Key('recherche-globale'),
@@ -191,6 +209,7 @@ class TableauDeBordScreen extends StatelessWidget {
     }
 
     final aAcheter = cuisine.courses.nombreAAcheter;
+    final seance = cuisine.seances?.prochaine(jour);
     return CarteGroupe(
       key: const Key('carte-aujourdhui'),
       enfants: [
@@ -246,6 +265,29 @@ class TableauDeBordScreen extends StatelessWidget {
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => onOuvrir(Section.agenda),
+          ),
+        if (seance != null)
+          Builder(
+            builder: (context) => ListTile(
+              key: const Key('aujourdhui-seance'),
+              leading: const IconeCarree(Icons.soup_kitchen_outlined),
+              title: Text(
+                jourDe(seance.date) == jourDe(jour)
+                    ? 'Batch cooking aujourd\'hui'
+                    : seance.date.isBefore(jour)
+                    ? 'Batch cooking : plats à ranger'
+                    : 'Batch cooking ${jourEnLettres(seance.date)}',
+              ),
+              subtitle: Text(
+                [
+                  for (final p in cuisine.platsDe(seance)) p.recette.nom,
+                ].join(', '),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => SeancesScreen.ouvrirSeance(context, cuisine, seance),
+            ),
           ),
         for (final m in MomentRepas.values)
           ListTile(

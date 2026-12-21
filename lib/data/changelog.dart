@@ -35,6 +35,26 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.30.0', '21/12/2026', [
+    Nouveaute(
+      _a,
+      'Batch cooking (Repas & recettes) : une séance au jour de votre choix, '
+      'plusieurs recettes (× 2, × 3…), une seule liste de courses et les '
+      'préparations communes à faire en une fois.',
+    ),
+    Nouveaute(
+      _a,
+      'Batch cooking : en fin de séance, les plats sont rangés au frigo ou au '
+      'congélateur (en boîtes, avec leur date limite) et répartis dans le '
+      'menu.',
+    ),
+    Nouveaute(_a, 'Frigo : nouvelle catégorie « Plats préparés ».'),
+    Nouveaute(
+      _a,
+      'Vue d\'ensemble : bouton du chariot en haut pour ouvrir tout de suite '
+      'la liste de courses (au supermarché), avec le nombre d\'articles.',
+    ),
+  ]),
   VersionApp('0.29.1', '19/12/2026', [
     Nouveaute(
       _c,

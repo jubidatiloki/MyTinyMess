@@ -8,6 +8,7 @@ import '../state/frigo_controller.dart';
 import '../state/lieux_controller.dart';
 import '../state/preferences_controller.dart';
 import '../state/recettes_controller.dart';
+import '../state/seances_controller.dart';
 import '../state/types_bouteille_controller.dart';
 
 /// Tout ce qui est enregistré par l'application.
@@ -27,6 +28,7 @@ const clesDonnees = [
   EvenementsController.cle,
   AnnuaireController.cle,
   LieuxController.cle,
+  SeancesController.cle,
   // Anciennes clés (versions 0.3 à 0.5), fusionnées ensuite dans « lieux ».
   LieuxController.ancienneCleLivres,
   LieuxController.ancienneCleCave,
@@ -50,4 +52,5 @@ const clesSynchronisees = [
   EvenementsController.cle,
   AnnuaireController.cle,
   LieuxController.cle,
+  SeancesController.cle,
 ];

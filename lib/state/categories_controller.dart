@@ -23,12 +23,13 @@ class CategorieAliment {
     'Boissons',
     'Surgelés',
     'Condiments',
+    'Plats préparés',
   ];
 
   /// Catégories ajoutées après coup (Fromages en 0.16.0, Boissons en
-  /// 0.28.0) : proposées une seule fois aux listes déjà créées ; supprimées
+  /// 0.28.0, Plats préparés en 0.30.0) : proposées une seule fois aux listes déjà créées ; supprimées
   /// ensuite, elles ne reviennent pas.
-  static const ajouts = ['Fromages', 'Boissons'];
+  static const ajouts = ['Fromages', 'Boissons', 'Plats préparés'];
 }
 
 /// Liste des catégories d'aliments, modifiable dans les préférences.

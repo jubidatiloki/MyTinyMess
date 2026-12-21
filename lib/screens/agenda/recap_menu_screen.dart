@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../models/recette.dart';
 import '../../state/agenda_controller.dart';
 import '../../state/cuisine.dart';
 import '../../widgets/communs.dart';
@@ -9,10 +10,20 @@ import '../../widgets/page.dart';
 /// retirer) et ce qu'il faudra acheter. Rien n'est enregistré avant
 /// « Prévoir ». Renvoie le message à afficher, ou null si on annule.
 class RecapMenuScreen extends StatefulWidget {
-  const RecapMenuScreen({super.key, required this.cuisine, required this.plan});
+  const RecapMenuScreen({
+    super.key,
+    required this.cuisine,
+    required this.plan,
+    this.titre = 'Menu de la semaine',
+    this.avecCourses = true,
+  });
 
   final Cuisine cuisine;
   final List<RepasPropose> plan;
+  final String titre;
+
+  /// Faux pour des plats déjà cuisinés (batch cooking) : rien à acheter.
+  final bool avecCourses;
 
   @override
   State<RecapMenuScreen> createState() => _RecapMenuScreenState();
@@ -26,7 +37,9 @@ class _RecapMenuScreenState extends State<RecapMenuScreen> {
   Future<void> _valider() async {
     setState(() => _occupe = true);
     final c = widget.cuisine;
-    final achats = c.aAcheterPour(_plan.map((p) => p.recette));
+    final achats = widget.avecCourses
+        ? c.aAcheterPour(_plan.map((p) => p.recette))
+        : const <({Ingredient ingredient, Recette recette})>[];
     await c.repas.prevoirMenu(_plan);
     var ajoutes = 0;
     if (_ajouterCourses) {
@@ -57,10 +70,12 @@ class _RecapMenuScreenState extends State<RecapMenuScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final achats = widget.cuisine.aAcheterPour(_plan.map((p) => p.recette));
+    final achats = widget.avecCourses
+        ? widget.cuisine.aAcheterPour(_plan.map((p) => p.recette))
+        : const <({Ingredient ingredient, Recette recette})>[];
     final n = _plan.length;
     return Scaffold(
-      appBar: AppBar(title: const TitreLong('Menu de la semaine')),
+      appBar: AppBar(title: TitreLong(widget.titre)),
       body: ListView(
         padding: margesCentrees(context),
         children: [
@@ -90,8 +105,10 @@ class _RecapMenuScreenState extends State<RecapMenuScreen> {
                 ),
               ),
             ),
-          TitreSection('À acheter (${achats.length})'),
-          if (achats.isEmpty)
+          if (widget.avecCourses) TitreSection('À acheter (${achats.length})'),
+          if (!widget.avecCourses)
+            const SizedBox.shrink()
+          else if (achats.isEmpty)
             const Padding(
               key: Key('rien-a-acheter'),
               padding: EdgeInsets.all(12),

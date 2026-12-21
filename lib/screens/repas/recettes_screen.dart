@@ -5,6 +5,7 @@ import '../../state/cuisine.dart';
 import '../../theme.dart';
 import '../../widgets/communs.dart';
 import '../../widgets/page.dart';
+import 'batch_cooking_screen.dart';
 import 'formulaire_recette_screen.dart';
 import 'recette_detail_screen.dart';
 
@@ -93,6 +94,20 @@ class _RecettesScreenState extends State<RecettesScreen>
         ),
       ),
       menu: widget.menu,
+      actions: [
+        if (cuisine.seances != null)
+          IconButton(
+            key: const Key('ouvrir-batch-cooking'),
+            tooltip: 'Batch cooking',
+            icon: const Icon(Icons.soup_kitchen_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => SeancesScreen(cuisine: cuisine),
+              ),
+            ),
+          ),
+      ],
       bouton: BoutonAjout(
         libelle: 'Ajouter une recette',
         onPressed: () => Navigator.push(

@@ -36,12 +36,16 @@ void main() {
     expect(clesDonnees, contains(CategoriesController.cleAjouts));
     final c = CategoriesController(depot);
     await c.charger();
-    expect(c.elements.map((e) => e.nom), ['Boissons', 'Fromages']);
+    expect(c.elements.map((e) => e.nom), [
+      'Boissons',
+      'Fromages',
+      'Plats préparés',
+    ]);
     // Supprimée par l'utilisateur : elle ne revient pas.
     await c.supprimer(c.parNom('Fromages')!.id);
     final relue = CategoriesController(depot);
     await relue.charger();
-    expect(relue.elements.map((e) => e.nom), ['Boissons']);
+    expect(relue.elements.map((e) => e.nom), ['Boissons', 'Plats préparés']);
   });
 
   test('type d\'adresse Application', () {
@@ -106,6 +110,7 @@ void main() {
     ]);
     await depot.ecrire(CategoriesController.cleAjouts, [
       {'nom': 'Fromages'},
+      {'nom': 'Plats préparés'},
     ]);
     final frigo = await LieuxController(
       depot,

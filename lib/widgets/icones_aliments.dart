@@ -36,6 +36,9 @@ StyleCategorie styleCategorie(String? categorie) {
   if (n.isEmpty) {
     return _frigo;
   }
+  if (a(['plat', 'prepar', 'batch', 'boite', 'tupperware'])) {
+    return _s(Icons.takeout_dining_outlined, 0xFFD98C5F);
+  }
   if (a(['surgel', 'congel', 'glace'])) {
     return _s(Icons.ac_unit, 0xFF5BB8E8);
   }

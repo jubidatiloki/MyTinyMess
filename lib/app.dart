@@ -29,6 +29,7 @@ import 'state/bazar_controller.dart';
 import 'state/lieux_controller.dart';
 import 'state/preferences_controller.dart';
 import 'state/recettes_controller.dart';
+import 'state/seances_controller.dart';
 import 'state/synchro_controller.dart';
 import 'state/types_bouteille_controller.dart';
 import 'theme.dart';
@@ -118,6 +119,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
   late final RepasController _repas;
   late final HabituelsController _habituels;
   late final EvenementsController _evenements;
+  late final SeancesController _seances;
   late final AnnuaireController _annuaire;
   late final Cuisine _cuisine;
   late final PreferencesController _preferences;
@@ -158,6 +160,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
     _repas = RepasController(depot)..charger();
     _habituels = HabituelsController(depot)..charger();
     _evenements = EvenementsController(depot)..charger();
+    _seances = SeancesController(depot)..charger();
     _annuaire = AnnuaireController(depot);
     _annuairePret = _annuaire.charger();
     _cuisine = Cuisine(
@@ -169,6 +172,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       enLigne: widget.rechercheRecettes ?? RechercheRecettesEnLigne(),
       cave: _cave,
       habituels: _habituels,
+      seances: _seances,
     );
     // Les anciennes zones de la cave deviennent des lieux une fois tout lu.
     Future.wait([
@@ -208,6 +212,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
         EvenementsController.cle: _evenements.charger,
         AnnuaireController.cle: _annuaire.charger,
         LieuxController.cle: _lieux.charger,
+        SeancesController.cle: _seances.charger,
       }[cle];
       c?.call();
     });
