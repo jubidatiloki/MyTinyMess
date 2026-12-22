@@ -410,7 +410,7 @@ class _FormulaireLivreScreenState extends State<FormulaireLivreScreen> {
                         focusNode: focus,
                         onChanged: (_) => setState(() {}),
                         decoration: const InputDecoration(
-                          labelText: 'Série',
+                          labelText: 'Saga ou série',
                           hintText: 'Astérix, Harry Potter…',
                         ),
                       );

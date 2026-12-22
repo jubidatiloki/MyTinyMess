@@ -241,6 +241,7 @@ class CarteLigne extends StatelessWidget {
     this.trailing,
     this.actions,
     this.onTap,
+    this.onLongPress,
   });
 
   final Widget title;
@@ -252,6 +253,7 @@ class CarteLigne extends StatelessWidget {
   /// pour laisser toute la place au texte (jamais coupé).
   final List<Widget>? actions;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -285,12 +287,14 @@ class CarteLigne extends StatelessWidget {
                     ),
                   ),
             onTap: onTap,
+            onLongPress: onLongPress,
           );
           if (!dessous) {
             return ligne;
           }
           return InkWell(
             onTap: onTap,
+            onLongPress: onLongPress,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

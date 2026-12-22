@@ -97,6 +97,37 @@ class Livre {
     return dateRetour!.isBefore(DateTime(a.year, a.month, a.day));
   }
 
+  /// « Naruto, tome 3 : … », « One Piece T12 », « Akira - vol. 2 ».
+  static final _titreDeTome = RegExp(
+    r'^(.+?)[\s,.:;(–-]+'
+    r'(?:(?:tome|vol(?:ume)?\.?|n°)\s*(\d{1,3})\b|t\.?(\d{1,3})(?=$|[\s:,.)–-]))',
+    caseSensitive: false,
+  );
+
+  /// Saga du livre : la série de sa fiche, sinon celle que dit son titre.
+  String? get saga {
+    final s = serie?.trim() ?? '';
+    return s.isNotEmpty ? s : _titreDeTome.firstMatch(titre.trim())?[1];
+  }
+
+  /// Numéro dans la saga : celui de la fiche, sinon celui du titre.
+  int? get numeroTome {
+    if (tome != null) {
+      return tome;
+    }
+    final m = _titreDeTome.firstMatch(titre.trim());
+    return int.tryParse(m?[2] ?? m?[3] ?? '');
+  }
+
+  /// Le livre rangé dans cette saga (null : dans aucune).
+  Livre avecSaga(String? saga, int? tome) => Livre.fromJson({
+    ...toJson()
+      ..remove('serie')
+      ..remove('tome'),
+    'serie': ?saga,
+    'tome': ?tome,
+  });
+
   bool get estChezMoi => possession == Possession.possede;
 
   /// Dans la liste de souhaits (pas encore possédé).

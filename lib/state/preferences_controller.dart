@@ -27,6 +27,7 @@ class PreferencesController extends ChangeNotifier {
   bool _epuisesVisibles = true;
   bool _joursFeries = true;
   bool _rappels = false;
+  bool _sagasRegroupees = true;
   int? _objectifLecture;
   Set<String> _replies = {};
   Set<String> _rubriquesCachees = {};
@@ -71,6 +72,9 @@ class PreferencesController extends ChangeNotifier {
   /// Notifications de rappel (péremption, agenda, anniversaires).
   bool get rappels => _rappels;
 
+  /// Livres d'une même saga réunis sur une ligne dans la bibliothèque.
+  bool get sagasRegroupees => _sagasRegroupees;
+
   /// Nombre de livres à lire dans l'année (null : pas d'objectif).
   int? get objectifLecture => _objectifLecture;
 
@@ -95,6 +99,7 @@ class PreferencesController extends ChangeNotifier {
       _epuisesVisibles = p['epuisesVisibles'] as bool? ?? true;
       _joursFeries = p['joursFeries'] as bool? ?? true;
       _rappels = p['rappels'] as bool? ?? false;
+      _sagasRegroupees = p['sagasRegroupees'] as bool? ?? true;
       _objectifLecture = (p['objectifLecture'] as num?)?.toInt();
       _rubriquesCachees = {
         ...?(p['rubriquesCachees'] as List?)?.cast<String>(),
@@ -134,6 +139,11 @@ class PreferencesController extends ChangeNotifier {
     await _sauver();
   }
 
+  Future<void> changerSagasRegroupees(bool regroupees) async {
+    _sagasRegroupees = regroupees;
+    await _sauver();
+  }
+
   Future<void> changerJoursFeries(bool visibles) async {
     _joursFeries = visibles;
     await _sauver();
@@ -167,6 +177,7 @@ class PreferencesController extends ChangeNotifier {
         'epuisesVisibles': _epuisesVisibles,
         'joursFeries': _joursFeries,
         'rappels': _rappels,
+        'sagasRegroupees': _sagasRegroupees,
         'objectifLecture': ?_objectifLecture,
         'rubriquesCachees': _rubriquesCachees.toList(),
         'replies': _replies.toList(),

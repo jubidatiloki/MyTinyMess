@@ -35,6 +35,23 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.32.0', '22/12/2026', [
+    Nouveaute(
+      _a,
+      'Bibliothèque : les livres d\'une même saga sont réunis sur une ligne, '
+      'ex. « Harry Potter (7 tomes) », à toucher pour la déplier.',
+    ),
+    Nouveaute(
+      _a,
+      'Bibliothèque : mettre plusieurs livres dans une saga d\'un coup (appui '
+      'long sur un livre), ou retrouver les sagas en ligne grâce aux ISBN.',
+    ),
+    Nouveaute(
+      _m,
+      'Bibliothèque : les livres d\'une saga sont triés par numéro de tome, et '
+      'la recherche trouve aussi le nom de la saga.',
+    ),
+  ]),
   VersionApp('0.31.0', '22/12/2026', [
     Nouveaute(
       _a,

@@ -37,6 +37,61 @@ enum FiltreLivres {
   };
 }
 
+/// Tomes d'une saga dans l'ordre ; sans numéro à la fin, par titre.
+int comparerTomes(Livre a, Livre b) {
+  final x = a.numeroTome;
+  final y = b.numeroTome;
+  if (x != y) {
+    return x == null
+        ? 1
+        : y == null
+        ? -1
+        : x.compareTo(y);
+  }
+  return normaliser(a.titre).compareTo(normaliser(b.titre));
+}
+
+/// Nom à proposer pour la saga de ces livres : celle de l'un d'eux, sinon le
+/// début commun de leurs titres (« Harry Potter à… », « Harry Potter et… »).
+String nomDeSaga(List<Livre> livres) {
+  for (final l in livres) {
+    if (l.saga case final s?) {
+      return s;
+    }
+  }
+  if (livres.length < 2) {
+    return '';
+  }
+  var mots = livres.first.titre.trim().split(RegExp(r'\s+'));
+  for (final l in livres.skip(1)) {
+    final autres = l.titre.trim().split(RegExp(r'\s+'));
+    var n = 0;
+    while (n < mots.length &&
+        n < autres.length &&
+        normaliser(mots[n]) == normaliser(autres[n])) {
+      n++;
+    }
+    mots = mots.sublist(0, n);
+  }
+  // Pas de « Harry Potter et » ni de « Le » tout seul.
+  const petits = {
+    'a', 'au', 'aux', 'd', 'de', 'des', 'du', 'en', 'et', 'l', 'la', 'le', //
+    'les', 'un', 'une', 'the', 'of', 'and', '-', ':', '–',
+  };
+  while (mots.isNotEmpty && petits.contains(normaliser(mots.last))) {
+    mots.removeLast();
+  }
+  return mots.join(' ').replaceFirst(RegExp(r'[\s,.:;–-]+$'), '');
+}
+
+/// Livre seul, ou livres d'une même saga ([saga] non nul) dans l'ordre.
+class GroupeLivres {
+  const GroupeLivres(this.livres, {this.saga});
+
+  final List<Livre> livres;
+  final String? saga;
+}
+
 class BibliothequeController extends CollectionController<Livre> {
   BibliothequeController(Depot depot, {this.lieux}) : super(depot, cle);
 
@@ -54,8 +109,8 @@ class BibliothequeController extends CollectionController<Livre> {
   List<String> get series {
     final vues = <String, String>{};
     for (final l in elements) {
-      final s = l.serie?.trim();
-      if (s != null && s.isNotEmpty) {
+      final s = l.saga;
+      if (s != null) {
         vues.putIfAbsent(normaliser(s), () => s);
       }
     }
@@ -70,9 +125,9 @@ class BibliothequeController extends CollectionController<Livre> {
     final presents = {
       for (final l in elements)
         if (!l.estSouhait &&
-            l.tome != null &&
-            normaliser(l.serie?.trim() ?? '') == n)
-          l.tome!,
+            l.numeroTome != null &&
+            normaliser(l.saga ?? '') == n)
+          l.numeroTome!,
     }.toList()..sort();
     if (presents.isEmpty) {
       return (presents: const [], manquants: const []);
@@ -125,7 +180,9 @@ class BibliothequeController extends CollectionController<Livre> {
   }
 
   /// Livres correspondant à la recherche, au filtre et à l'emplacement
-  /// ([lieuId] : ce lieu et tout ce qu'il contient), triés par titre.
+  /// ([lieuId] : ce lieu et tout ce qu'il contient), triés par titre ; les
+  /// livres d'une saga se suivent, à la place de son nom, dans l'ordre des
+  /// tomes.
   List<Livre> rechercher({
     String texte = '',
     FiltreLivres filtre = FiltreLivres.tous,
@@ -150,6 +207,7 @@ class BibliothequeController extends CollectionController<Livre> {
           l.titre,
           l.auteur,
           l.genre ?? '',
+          l.saga ?? '',
           l.isbn ?? '',
           l.personne ?? '',
           emplacementDe(l) ?? '',
@@ -157,7 +215,48 @@ class BibliothequeController extends CollectionController<Livre> {
       );
       return cible.contains(t);
     }).toList();
-    resultat.sort((a, b) => normaliser(a.titre).compareTo(normaliser(b.titre)));
+    String cle(Livre l) => normaliser(l.saga ?? l.titre);
+    resultat.sort((a, b) {
+      final parNom = cle(a).compareTo(cle(b));
+      if (parNom != 0) {
+        return parNom;
+      }
+      // Livre qui porte le nom d'une saga sans en être : avant elle.
+      if ((a.saga == null) != (b.saga == null)) {
+        return a.saga == null ? -1 : 1;
+      }
+      return comparerTomes(a, b);
+    });
     return resultat;
   }
+
+  /// Réunit les livres d'une même saga (à partir de deux) dans une liste
+  /// triée par [rechercher].
+  List<GroupeLivres> grouper(List<Livre> livres) {
+    final sagas = <String, List<Livre>>{};
+    for (final l in livres) {
+      if (l.saga case final s?) {
+        sagas.putIfAbsent(normaliser(s), () => []).add(l);
+      }
+    }
+    return [
+      for (final l in livres)
+        if (l.saga == null || sagas[normaliser(l.saga!)]!.length < 2)
+          GroupeLivres([l])
+        else if (identical(sagas[normaliser(l.saga!)]!.first, l))
+          GroupeLivres(sagas[normaliser(l.saga!)]!, saga: l.saga),
+    ];
+  }
+
+  /// Tous les livres d'une saga, liste de souhaits comprise.
+  List<Livre> livresDeSaga(String saga) => [
+    for (final l in elements)
+      if (normaliser(l.saga ?? '') == normaliser(saga)) l,
+  ]..sort(comparerTomes);
+
+  /// Livres sans saga dont l'ISBN permet de la chercher en ligne.
+  List<Livre> get sansSagaAvecIsbn => [
+    for (final l in elements)
+      if (l.saga == null && normaliserIsbn(l.isbn ?? '') != null) l,
+  ];
 }
