@@ -1,4 +1,5 @@
 import '../data/depot.dart';
+import '../models/isbn.dart';
 import '../models/livre.dart';
 import 'collection_controller.dart';
 import 'lieux_controller.dart';
@@ -14,6 +15,15 @@ enum FiltreLivres {
 
   const FiltreLivres(this.libelle);
   final String libelle;
+
+  /// Avancement auquel correspond ce filtre.
+  StatutLecture? get statut => switch (this) {
+    aLire => StatutLecture.aLire,
+    enCours => StatutLecture.enCours,
+    lus => StatutLecture.lu,
+    souhaits => StatutLecture.souhait,
+    _ => null,
+  };
 
   bool garde(Livre l) => switch (this) {
     // « Tous » = la bibliothèque : sans la liste de souhaits.
@@ -74,6 +84,21 @@ class BibliothequeController extends CollectionController<Livre> {
           if (!presents.contains(t)) t,
       ],
     );
+  }
+
+  /// Livre qui a cet ISBN (à 10 ou 13 chiffres).
+  Livre? parIsbn(String isbn) {
+    final cherche = normaliserIsbn(isbn);
+    if (cherche == null) {
+      return null;
+    }
+    for (final l in elements) {
+      final autre = normaliserIsbn(l.isbn ?? '');
+      if (autre != null && versIsbn13(autre) == versIsbn13(cherche)) {
+        return l;
+      }
+    }
+    return null;
   }
 
   /// Livres possédés (hors liste de souhaits).

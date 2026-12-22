@@ -33,6 +33,24 @@ class TypesBouteilleController extends CollectionController<TypeBouteille> {
   /// Nom du type, ou « Sans type » s'il n'existe plus.
   String nomDe(String id) => parId(id)?.nom ?? 'Sans type';
 
+  /// Type d'après le nom du vin (« Côtes de Provence rosé », « Champagne
+  /// brut »), sinon le premier de la liste.
+  String deviner(String nom) {
+    final mots = normaliser(nom).split(RegExp('[^a-z0-9]+'));
+    for (final t in elements) {
+      if (mots.contains(normaliser(t.nom.trim()))) {
+        return t.id;
+      }
+    }
+    if (parId('effervescent') != null &&
+        mots.any(
+          const {'champagne', 'cremant', 'prosecco', 'cava', 'brut'}.contains,
+        )) {
+      return 'effervescent';
+    }
+    return elements.isEmpty ? 'rouge' : elements.first.id;
+  }
+
   Color couleurDe(String id) => parId(id)?.color ?? const Color(0xFF9E9E9E);
 
   Future<TypeBouteille> creer(String nom, int couleur) async {

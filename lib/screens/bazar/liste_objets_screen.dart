@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../models/lieu.dart';
 import '../../models/objet.dart';
+import '../../state/agenda_controller.dart';
 import '../../state/bazar_controller.dart';
 import '../../state/lieux_controller.dart';
+import '../../theme.dart';
 import '../../widgets/communs.dart';
 import '../../widgets/lieux.dart';
 import '../../widgets/page.dart';
@@ -33,8 +35,11 @@ class ListeObjetsScreen extends StatefulWidget {
     required this.lieux,
     this.menu,
     this.onGererLieux,
+    this.courses,
   });
 
+  /// Liste de courses (bouton « Ajouter à la liste de courses »).
+  final CoursesController? courses;
   final BazarController controller;
   final LieuxController lieux;
   final Widget? menu;
@@ -90,7 +95,11 @@ class _ListeObjetsScreenState extends State<ListeObjetsScreen> {
       ],
       bouton: BoutonAjout(libelle: 'Ajouter un objet', onPressed: _ouvrir),
       corps: ListenableBuilder(
-        listenable: Listenable.merge([widget.controller, widget.lieux]),
+        listenable: Listenable.merge([
+          widget.controller,
+          widget.lieux,
+          ?widget.courses,
+        ]),
         builder: (context, _) {
           if (!widget.controller.charge) {
             return const Center(child: CircularProgressIndicator());
@@ -167,6 +176,15 @@ class _ListeObjetsScreenState extends State<ListeObjetsScreen> {
                             objets[i],
                           ),
                           onTap: () => _ouvrir(objets[i]),
+                          dansLesCourses:
+                              widget.courses?.contient(objets[i].nom) ?? false,
+                          onCourses: widget.courses == null
+                              ? null
+                              : () => widget.courses!.ajouter(
+                                  objets[i].nom,
+                                  origine: 'Bazar',
+                                  objet: true,
+                                ),
                         ),
                       ),
               ),
@@ -183,8 +201,12 @@ class _LigneObjet extends StatelessWidget {
     required this.objet,
     required this.emplacement,
     required this.onTap,
+    this.dansLesCourses = false,
+    this.onCourses,
   });
 
+  final bool dansLesCourses;
+  final VoidCallback? onCourses;
   final Objet objet;
   final String? emplacement;
   final VoidCallback onTap;
@@ -237,7 +259,19 @@ class _LigneObjet extends StatelessWidget {
             ),
         ],
       ),
-      actions: const [Icon(Icons.chevron_right)],
+      trailing: onCourses == null
+          ? const Icon(Icons.chevron_right)
+          : IconButton(
+              key: Key('courses-objet-${o.id}'),
+              tooltip: dansLesCourses
+                  ? 'Déjà dans la liste de courses'
+                  : 'Ajouter à la liste de courses',
+              icon: Icon(
+                dansLesCourses ? Icons.shopping_cart : Icons.add_shopping_cart,
+                color: dansLesCourses ? vertOdv : null,
+              ),
+              onPressed: dansLesCourses ? null : onCourses,
+            ),
       onTap: onTap,
     );
   }

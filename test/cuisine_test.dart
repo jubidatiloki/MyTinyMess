@@ -9,6 +9,7 @@ import 'package:my_tiny_mess/models/agenda.dart';
 import 'package:my_tiny_mess/models/aliment.dart';
 import 'package:my_tiny_mess/models/recette.dart';
 import 'package:my_tiny_mess/state/agenda_controller.dart';
+import 'package:my_tiny_mess/state/cuisine.dart';
 import 'package:my_tiny_mess/state/frigo_controller.dart';
 import 'package:my_tiny_mess/state/recettes_controller.dart';
 
@@ -202,7 +203,14 @@ void main() {
       for (final a in courses.elements) {
         await courses.basculer(a.id);
       }
-      expect(await courses.rangerDansFrigo(frigo), 2);
+      final cuisine = Cuisine(
+        recettes: RecettesController(depot),
+        frigo: frigo,
+        courses: courses,
+        repas: RepasController(depot),
+        evenements: EvenementsController(depot),
+      );
+      expect(await cuisine.rangerAchats(), hasLength(2));
       expect(courses.elements, isEmpty);
       expect(frigo.parId('lait')!.quantite, 2); // +1 à l'existant
       final beurre = frigo.elements.firstWhere((a) => a.nom == 'Beurre');

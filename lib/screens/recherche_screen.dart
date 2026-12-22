@@ -6,11 +6,13 @@ import '../models/objet.dart';
 import '../state/bazar_controller.dart';
 import '../models/bouteille.dart';
 import '../models/livre.dart';
+import '../models/pense_bete.dart';
 import '../models/recette.dart';
 import '../state/annuaire_controller.dart';
 import '../state/bibliotheque_controller.dart';
 import '../state/cave_controller.dart';
 import '../state/cuisine.dart';
+import '../state/pense_betes_controller.dart';
 import '../widgets/communs.dart';
 import '../widgets/page.dart';
 
@@ -24,6 +26,7 @@ class RechercheScreen extends StatefulWidget {
     required this.bazar,
     required this.cuisine,
     required this.annuaire,
+    required this.penseBetes,
     required this.ouvrir,
   });
 
@@ -32,6 +35,7 @@ class RechercheScreen extends StatefulWidget {
   final BazarController bazar;
   final Cuisine cuisine;
   final AnnuaireController annuaire;
+  final PenseBetesController penseBetes;
 
   /// Ouvre la fiche d'un élément trouvé.
   final void Function(BuildContext context, Object element) ouvrir;
@@ -65,6 +69,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
           widget.cave,
           widget.bazar,
           widget.annuaire,
+          widget.penseBetes,
           widget.cuisine.tout,
         ]),
         builder: (context, _) {
@@ -129,6 +134,14 @@ class _RechercheScreenState extends State<RechercheScreen> {
               ],
             ),
             (
+              'Pense-bêtes',
+              Icons.sticky_note_2_outlined,
+              [
+                for (final p in widget.penseBetes.rechercher(texte: t))
+                  (p, p.nom, p.type.libelle),
+              ],
+            ),
+            (
               'Annuaire',
               Icons.contacts_outlined,
               [
@@ -179,6 +192,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
     Objet o => o.id,
     Adresse a => a.id,
     Recette r => r.id,
+    PenseBete p => p.id,
     _ => '$e',
   };
 }

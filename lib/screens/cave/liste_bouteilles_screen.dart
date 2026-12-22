@@ -15,7 +15,9 @@ import '../../widgets/page.dart';
 import '../bibliotheque/scanner_isbn_screen.dart';
 import '../frigo/quantite.dart';
 import '../repas/actions_repas.dart';
+import '../scan_serie_screen.dart';
 import 'formulaire_bouteille_screen.dart';
+import 'serie_bouteilles.dart';
 import 'types_bouteille_screen.dart';
 import 'vins_bus_screen.dart';
 
@@ -32,7 +34,11 @@ class ListeBouteillesScreen extends StatefulWidget {
     this.partager,
     this.scanner,
     this.recherche,
+    this.vueScanner,
   });
+
+  /// Appareil photo du scan à la chaîne (null : codes tapés).
+  final VueScanner? vueScanner;
 
   final CaveController controller;
 
@@ -124,37 +130,61 @@ class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
         return;
       }
     }
-    final types = widget.types.elements;
     await _ouvrir(
       null,
       Bouteille(
         id: '',
         nom: infos?.nom ?? '',
         producteur: infos?.marque,
-        typeId: types.isEmpty ? 'rouge' : types.first.id,
+        typeId: widget.types.deviner(infos?.nom ?? ''),
         codeBarres: code,
       ),
     );
   }
 
+  FormulaireBouteilleScreen _formulaire({
+    Bouteille? bouteille,
+    Bouteille? modele,
+    String? lieuId,
+  }) => FormulaireBouteilleScreen(
+    controller: widget.controller,
+    lieux: widget.lieux,
+    types: widget.types,
+    bouteille: bouteille,
+    modele: modele,
+    lieuParDefaut: lieuId,
+    annuaire: widget.annuaire,
+    ouvrirLien: widget.ouvrirLien,
+    partager: widget.partager,
+  );
+
   Future<void> _ouvrir([Bouteille? bouteille, Bouteille? modele]) async {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => FormulaireBouteilleScreen(
-          controller: widget.controller,
-          lieux: widget.lieux,
-          types: widget.types,
-          bouteille: bouteille,
-          modele: modele,
-          lieuParDefaut: _lieu,
-          annuaire: widget.annuaire,
-          ouvrirLien: widget.ouvrirLien,
-          partager: widget.partager,
-        ),
+        builder: (_) =>
+            _formulaire(bouteille: bouteille, modele: modele, lieuId: _lieu),
       ),
     );
   }
+
+  /// Plusieurs bouteilles à la suite, dans un même emplacement.
+  void _scannerSerie() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => ScanSerieScreen(
+        serie: SerieBouteilles(
+          controller: widget.controller,
+          lieux: widget.lieux,
+          types: widget.types,
+          recherche: widget.recherche!,
+          formulaire: _formulaire,
+        ),
+        vueScanner: widget.vueScanner,
+        lieuParDefaut: widget.lieux.parId(_lieu ?? '')?.id,
+      ),
+    ),
+  );
 
   void _gererTypes() {
     Navigator.push(
@@ -182,12 +212,12 @@ class _ListeBouteillesScreenState extends State<ListeBouteillesScreen> {
       ),
       menu: widget.menu,
       actions: [
-        if (widget.scanner != null)
-          IconButton(
-            key: const Key('scanner-bouteille'),
-            tooltip: 'Scanner une bouteille',
-            icon: const Icon(Icons.qr_code_scanner),
-            onPressed: _scanner,
+        if (widget.scanner != null || widget.recherche != null)
+          BoutonScan(
+            un: 'Une bouteille',
+            plusieurs: 'Plusieurs bouteilles à la suite',
+            onUn: widget.scanner == null ? null : _scanner,
+            onPlusieurs: widget.recherche == null ? null : _scannerSerie,
           ),
         IconButton(
           key: const Key('vins-bus'),

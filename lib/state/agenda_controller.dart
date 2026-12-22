@@ -2,7 +2,6 @@ import 'package:uuid/uuid.dart';
 
 import '../data/depot.dart';
 import '../models/agenda.dart';
-import '../models/aliment.dart';
 import '../models/recette.dart';
 import 'collection_controller.dart';
 import 'frigo_controller.dart';
@@ -153,12 +152,9 @@ typedef RepasPropose = ({DateTime jour, MomentRepas moment, Recette recette});
 
 /// Liste de courses (clé `courses`).
 class CoursesController extends CollectionController<ArticleCourses> {
-  CoursesController(Depot depot, {DateTime Function()? maintenant})
-    : _maintenant = maintenant ?? DateTime.now,
-      super(depot, cle);
+  CoursesController(Depot depot) : super(depot, cle);
 
   static const cle = 'courses';
-  final DateTime Function() _maintenant;
 
   @override
   ArticleCourses depuisJson(Map<String, dynamic> json) =>
@@ -176,7 +172,13 @@ class CoursesController extends CollectionController<ArticleCourses> {
   );
 
   /// Ajoute un article ; renvoie false s'il est déjà dans la liste.
-  Future<bool> ajouter(String nom, {String? quantite, String? origine}) async {
+  /// [objet] : à ranger dans le bazar, pas dans le frigo.
+  Future<bool> ajouter(
+    String nom, {
+    String? quantite,
+    String? origine,
+    bool objet = false,
+  }) async {
     if (nom.trim().isEmpty || contient(nom)) {
       return false;
     }
@@ -186,6 +188,7 @@ class CoursesController extends CollectionController<ArticleCourses> {
         nom: nom.trim(),
         quantite: quantite,
         origine: origine,
+        objet: objet,
       ),
     );
     return true;
@@ -221,39 +224,18 @@ class CoursesController extends CollectionController<ArticleCourses> {
     }
   }
 
+  /// Classe un article avec les objets ou avec les aliments.
+  Future<void> changerSorte(String id, {required bool objet}) async {
+    final a = parId(id);
+    if (a != null) {
+      await enregistrer(a.avecObjet(objet));
+    }
+  }
+
   Future<void> supprimerCoches() async {
     for (final a in elements.where((a) => a.coche).toList()) {
       await supprimer(a.id);
     }
-  }
-
-  /// Range les articles cochés (achetés) dans le frigo : +1 si l'aliment y
-  /// est déjà (même nom), sinon il est créé. Renvoie le nombre d'articles.
-  Future<int> rangerDansFrigo(FrigoController frigo) async {
-    final achetes = elements.where((a) => a.coche).toList();
-    for (final article in achetes) {
-      Aliment? existant;
-      for (final al in frigo.elements) {
-        if (normaliser(al.nom.trim()) == normaliser(article.nom.trim())) {
-          existant = al;
-          break;
-        }
-      }
-      if (existant != null) {
-        await frigo.ajouterUn(existant.id);
-      } else {
-        await frigo.enregistrer(
-          Aliment(
-            id: const Uuid().v4(),
-            nom: article.nom,
-            contenance: article.quantite,
-            dateAjout: _maintenant(),
-          ),
-        );
-      }
-      await supprimer(article.id);
-    }
-    return achetes.length;
   }
 }
 

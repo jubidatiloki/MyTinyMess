@@ -19,6 +19,9 @@ const nomsListes = {
   'evenements': 'Agenda',
   'annuaire': 'Annuaire',
   'lieux': 'Emplacements',
+  'seancesCuisine': 'Batch cooking',
+  'historiqueCourses': 'Dernières courses',
+  'penseBetes': 'Pense-bêtes',
 };
 
 /// Libellé d'un élément : son titre ou son nom.
@@ -95,6 +98,10 @@ const nomsChamps = {
   'producteur': 'producteur',
   'accords': 'accords',
   'codeBarres': 'code-barres',
+  'texte': 'texte',
+  'lignes': 'liste',
+  'epingle': 'épinglé',
+  'objet': 'objet',
 };
 
 /// « dateLu » → « date lu » pour un champ sans nom connu.

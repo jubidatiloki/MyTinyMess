@@ -7,6 +7,7 @@ enum Section {
   recettes('Repas & recettes'),
   courses('Liste de courses'),
   agenda('Agenda'),
+  penseBetes('Pense-bêtes'),
   annuaire('Annuaire'),
   emplacements('Emplacements'),
   bazar('Mon bazar'),
@@ -24,6 +25,7 @@ enum Section {
     cave,
     frigo,
     agenda,
+    penseBetes,
     annuaire,
   ];
 
@@ -36,6 +38,7 @@ enum Section {
     recettes,
     courses,
     agenda,
+    penseBetes,
     annuaire,
     emplacements,
     bazar,
@@ -51,6 +54,7 @@ enum Section {
     recettes,
     courses,
     agenda,
+    penseBetes,
     annuaire,
     emplacements,
     bazar,

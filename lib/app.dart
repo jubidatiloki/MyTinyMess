@@ -17,6 +17,7 @@ import 'data/sauvegarde.dart';
 import 'models/recette.dart';
 import 'screens/annuaire/reception_adresse.dart';
 import 'screens/bibliotheque/scanner_isbn_screen.dart';
+import 'screens/scan_serie_screen.dart';
 import 'screens/racine_screen.dart';
 import 'state/agenda_controller.dart';
 import 'state/annuaire_controller.dart';
@@ -26,7 +27,9 @@ import 'state/cave_controller.dart';
 import 'state/cuisine.dart';
 import 'state/frigo_controller.dart';
 import 'state/bazar_controller.dart';
+import 'state/historique_courses_controller.dart';
 import 'state/lieux_controller.dart';
+import 'state/pense_betes_controller.dart';
 import 'state/preferences_controller.dart';
 import 'state/recettes_controller.dart';
 import 'state/seances_controller.dart';
@@ -43,6 +46,7 @@ class MyTinyMessApp extends StatefulWidget {
     this.scannerIsbn,
     this.rechercheProduit,
     this.scannerProduit,
+    this.vueScanner,
     this.choisirContact,
     this.notifieur,
     this.mettreAJourWidget,
@@ -74,6 +78,9 @@ class MyTinyMessApp extends StatefulWidget {
   /// Produits du frigo retrouvés par leur code-barres (Open Food Facts).
   final RechercheProduit? rechercheProduit;
   final ScannerProduit? scannerProduit;
+
+  /// Appareil photo des écrans de scan à la chaîne.
+  final VueScanner? vueScanner;
 
   /// Contacts du téléphone (par défaut : Android seulement).
   final ChoisirContact? choisirContact;
@@ -120,6 +127,8 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
   late final HabituelsController _habituels;
   late final EvenementsController _evenements;
   late final SeancesController _seances;
+  late final HistoriqueCoursesController _historique;
+  late final PenseBetesController _penseBetes;
   late final AnnuaireController _annuaire;
   late final Cuisine _cuisine;
   late final PreferencesController _preferences;
@@ -161,6 +170,8 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
     _habituels = HabituelsController(depot)..charger();
     _evenements = EvenementsController(depot)..charger();
     _seances = SeancesController(depot)..charger();
+    _historique = HistoriqueCoursesController(depot)..charger();
+    _penseBetes = PenseBetesController(depot)..charger();
     _annuaire = AnnuaireController(depot);
     _annuairePret = _annuaire.charger();
     _cuisine = Cuisine(
@@ -173,6 +184,8 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       cave: _cave,
       habituels: _habituels,
       seances: _seances,
+      bazar: _bazar,
+      historique: _historique,
     );
     // Les anciennes zones de la cave deviennent des lieux une fois tout lu.
     Future.wait([
@@ -213,6 +226,8 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
         AnnuaireController.cle: _annuaire.charger,
         LieuxController.cle: _lieux.charger,
         SeancesController.cle: _seances.charger,
+        HistoriqueCoursesController.cle: _historique.charger,
+        PenseBetesController.cle: _penseBetes.charger,
       }[cle];
       c?.call();
     });
@@ -256,6 +271,9 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       _repas.charger(),
       _habituels.charger(),
       _evenements.charger(),
+      _seances.charger(),
+      _historique.charger(),
+      _penseBetes.charger(),
       _annuaire.charger(),
     ]);
   }
@@ -278,6 +296,9 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       _repas,
       _habituels,
       _evenements,
+      _seances,
+      _historique,
+      _penseBetes,
       _annuaire,
     ]) {
       c.dispose();
@@ -313,6 +334,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
           preferences: _preferences,
           cuisine: _cuisine,
           annuaire: _annuaire,
+          penseBetes: _penseBetes,
           ouvrirLien: widget.ouvrirLien,
           partager: widget.partager,
           synchro: widget.synchro,
@@ -331,6 +353,9 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
           scannerProduit:
               widget.scannerProduit ??
               (scannerDisponible ? scannerProduitCamera : null),
+          vueScanner:
+              widget.vueScanner ??
+              (scannerDisponible ? vueScannerCamera : null),
           choisirContact:
               widget.choisirContact ??
               (contactsDisponibles ? choisirContactTelephone : null),

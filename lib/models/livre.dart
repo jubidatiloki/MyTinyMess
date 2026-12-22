@@ -117,6 +117,13 @@ class Livre {
     dateRetour: null,
   );
 
+  /// Livre souhaité enfin arrivé : à lire, rangé dans [lieuId].
+  Livre recu(String? lieuId) => Livre.fromJson({
+    ...toJson()..remove('lieuId'),
+    'statut': StatutLecture.aLire.name,
+    'lieuId': ?lieuId,
+  });
+
   /// Change le statut ; passé à « Lu », le jour est retenu.
   Livre avecStatut(StatutLecture s, [DateTime? le]) => _copie(
     statut: s,

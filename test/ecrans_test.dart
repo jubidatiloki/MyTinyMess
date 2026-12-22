@@ -662,7 +662,9 @@ void main() {
     final depot = await lancer(tester);
     await ouvrir(tester, Section.bibliotheque);
 
-    await tester.tap(find.byTooltip('Scanner un livre'));
+    await tester.tap(find.byKey(const Key('scanner')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('scanner-un')));
     await tester.pumpAndSettle();
     // Titre, auteur et année retrouvés à partir de l'ISBN scanné.
     expect(find.text('Trouvé : « Le Petit Prince »'), findsOneWidget);
@@ -678,7 +680,9 @@ void main() {
     );
 
     // Le même livre scanné une seconde fois : on prévient.
-    await tester.tap(find.byTooltip('Scanner un livre'));
+    await tester.tap(find.byKey(const Key('scanner')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('scanner-un')));
     await tester.pumpAndSettle();
     expect(
       find.text('Déjà dans votre bibliothèque : « Le Petit Prince »'),

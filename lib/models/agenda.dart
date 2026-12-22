@@ -255,11 +255,16 @@ class ArticleCourses {
     this.quantite,
     this.coche = false,
     this.origine,
+    this.objet = false,
   });
 
   final String id;
   final String nom;
   final String? quantite;
+
+  /// Objet (piles, ampoule…) : une fois acheté, il va dans « Mon bazar » et
+  /// non dans le frigo.
+  final bool objet;
 
   /// Acheté (coché dans la liste).
   final bool coche;
@@ -274,6 +279,17 @@ class ArticleCourses {
     quantite: q == null || q.trim().isEmpty ? null : q.trim(),
     coche: coche,
     origine: origine,
+    objet: objet,
+  );
+
+  /// Même article, rangé avec les objets ou avec les aliments.
+  ArticleCourses avecObjet(bool o) => ArticleCourses(
+    id: id,
+    nom: nom,
+    quantite: quantite,
+    coche: coche,
+    origine: origine,
+    objet: o,
   );
 
   ArticleCourses avecCoche(bool c) => ArticleCourses(
@@ -282,6 +298,7 @@ class ArticleCourses {
     quantite: quantite,
     coche: c,
     origine: origine,
+    objet: objet,
   );
 
   Map<String, dynamic> toJson() => {
@@ -290,6 +307,7 @@ class ArticleCourses {
     'quantite': ?quantite,
     'coche': coche,
     'origine': ?origine,
+    if (objet) 'objet': true,
   };
 
   factory ArticleCourses.fromJson(Map<String, dynamic> json) => ArticleCourses(
@@ -298,6 +316,7 @@ class ArticleCourses {
     quantite: json['quantite'] as String?,
     coche: json['coche'] as bool? ?? false,
     origine: json['origine'] as String?,
+    objet: json['objet'] as bool? ?? false,
   );
 }
 

@@ -72,12 +72,19 @@ class Objet {
 
   Objet rendre() => _copie(pretA: null, datePret: null);
 
-  Objet _copie({required String? pretA, required DateTime? datePret}) => Objet(
+  Objet avecQuantite(int n) =>
+      _copie(pretA: pretA, datePret: datePret, quantite: n);
+
+  Objet _copie({
+    required String? pretA,
+    required DateTime? datePret,
+    int? quantite,
+  }) => Objet(
     id: id,
     nom: nom,
     categorie: categorie,
     lieuId: lieuId,
-    quantite: quantite,
+    quantite: quantite ?? this.quantite,
     dateAchat: dateAchat,
     finGarantie: finGarantie,
     pretA: pretA,

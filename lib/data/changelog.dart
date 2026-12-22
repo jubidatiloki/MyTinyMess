@@ -35,6 +35,47 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.31.0', '22/12/2026', [
+    Nouveaute(
+      _a,
+      'Pense-bêtes (nouvelle rubrique) : notes, choses à faire et choses à '
+      'préparer, à cocher ; épinglés, ils s\'affichent sur la vue d\'ensemble.',
+    ),
+    Nouveaute(
+      _a,
+      'Bibliothèque : scanner plusieurs livres à la suite dans un même '
+      'emplacement, avec un message si le livre est déjà présent ou pas '
+      'reconnu.',
+    ),
+    Nouveaute(
+      _a,
+      'Cave : scanner plusieurs bouteilles à la suite dans un même '
+      'emplacement, avec un message si le code n\'est pas reconnu.',
+    ),
+    Nouveaute(
+      _a,
+      'Liste de courses : objets (piles, ampoules…), rangés dans Mon bazar '
+      'une fois achetés. Bouton chariot sur chaque objet du bazar.',
+    ),
+    Nouveaute(
+      _a,
+      'Liste de courses : historique des 2 dernières courses, avec ce qui a '
+      'été ajouté et où.',
+    ),
+    Nouveaute(
+      _m,
+      'Bibliothèque : icônes en couleur (à lire, en cours, lu, souhait).',
+    ),
+    Nouveaute(
+      _m,
+      'Cave : le type d\'une bouteille scannée est deviné d\'après son nom.',
+    ),
+    Nouveaute(
+      _c,
+      'Batch cooking : les séances sont bien relues après la restauration '
+      'd\'une sauvegarde.',
+    ),
+  ]),
   VersionApp('0.30.0', '21/12/2026', [
     Nouveaute(
       _a,

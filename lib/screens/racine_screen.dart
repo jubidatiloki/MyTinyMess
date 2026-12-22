@@ -23,7 +23,9 @@ import '../state/bazar_controller.dart';
 import '../models/objet.dart';
 import 'bazar/formulaire_objet_screen.dart';
 import 'bazar/liste_objets_screen.dart';
+import '../models/pense_bete.dart';
 import '../state/lieux_controller.dart';
+import '../state/pense_betes_controller.dart';
 import '../state/preferences_controller.dart';
 import '../state/synchro_controller.dart';
 import '../state/types_bouteille_controller.dart';
@@ -42,9 +44,12 @@ import 'frigo/liste_aliments_screen.dart';
 import 'lieux_screen.dart';
 import 'pages_simples.dart';
 import 'nouveautes_screen.dart';
+import 'pense_betes/pense_bete_screen.dart';
+import 'pense_betes/pense_betes_screen.dart';
 import 'preferences_screen.dart';
 import 'recherche_screen.dart';
 import 'repas/recettes_screen.dart';
+import 'scan_serie_screen.dart';
 import 'tableau_de_bord_screen.dart';
 
 /// Affiche la rubrique choisie dans le menu latéral.
@@ -61,6 +66,7 @@ class RacineScreen extends StatefulWidget {
     required this.preferences,
     required this.cuisine,
     required this.annuaire,
+    required this.penseBetes,
     required this.ouvrirLien,
     required this.partager,
     this.synchro,
@@ -69,6 +75,7 @@ class RacineScreen extends StatefulWidget {
     this.scannerIsbn,
     this.rechercheProduit,
     this.scannerProduit,
+    this.vueScanner,
     this.choisirContact,
     this.notifieur,
   });
@@ -111,6 +118,12 @@ class RacineScreen extends StatefulWidget {
   final RechercheProduit? rechercheProduit;
   final ScannerProduit? scannerProduit;
 
+  /// Appareil photo des écrans de scan à la chaîne.
+  final VueScanner? vueScanner;
+
+  /// Notes et listes à cocher.
+  final PenseBetesController penseBetes;
+
   /// Contacts du téléphone (annuaire).
   final ChoisirContact? choisirContact;
 
@@ -138,6 +151,7 @@ class _RacineScreenState extends State<RacineScreen> {
         bazar: widget.bazar,
         cuisine: widget.cuisine,
         annuaire: widget.annuaire,
+        penseBetes: widget.penseBetes,
         ouvrir: _ouvrirElement,
       ),
     ),
@@ -176,6 +190,10 @@ class _RacineScreenState extends State<RacineScreen> {
         lieux: widget.lieux,
         objet: o,
       ),
+      PenseBete p => PenseBeteScreen(
+        controller: widget.penseBetes,
+        penseBete: p,
+      ),
       Adresse a => AdresseDetailScreen(
         annuaire: widget.annuaire,
         id: a.id,
@@ -200,6 +218,7 @@ class _RacineScreenState extends State<RacineScreen> {
       cave: widget.cave,
       frigo: widget.frigo,
       bazar: widget.bazar,
+      penseBetes: widget.penseBetes,
       lieux: widget.lieux,
       onOuvrir: _ouvrir,
       onRechercher: _rechercher,
@@ -212,6 +231,7 @@ class _RacineScreenState extends State<RacineScreen> {
       onGererLieux: _gererLieux,
       recherche: widget.rechercheIsbn,
       scanner: widget.scannerIsbn,
+      vueScanner: widget.vueScanner,
       preferences: widget.preferences,
     ),
     Section.cave => ListeBouteillesScreen(
@@ -223,6 +243,7 @@ class _RacineScreenState extends State<RacineScreen> {
       annuaire: widget.annuaire,
       ouvrirLien: widget.ouvrirLien,
       partager: widget.partager,
+      vueScanner: widget.vueScanner,
       scanner: widget.scannerProduit,
       recherche: widget.rechercheProduit,
     ),
@@ -255,6 +276,10 @@ class _RacineScreenState extends State<RacineScreen> {
       ),
       menu: menu,
     ),
+    Section.penseBetes => PenseBetesScreen(
+      controller: widget.penseBetes,
+      menu: menu,
+    ),
     Section.annuaire => AnnuaireScreen(
       annuaire: widget.annuaire,
       choisirContact: widget.choisirContact,
@@ -272,6 +297,7 @@ class _RacineScreenState extends State<RacineScreen> {
     ),
     Section.bazar => ListeObjetsScreen(
       controller: widget.bazar,
+      courses: widget.cuisine.courses,
       lieux: widget.lieux,
       menu: menu,
       onGererLieux: _gererLieux,

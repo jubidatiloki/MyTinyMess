@@ -9,8 +9,30 @@ import '../../state/preferences_controller.dart';
 import '../../widgets/communs.dart';
 import '../../widgets/lieux.dart';
 import '../../widgets/page.dart';
+import '../scan_serie_screen.dart';
 import 'formulaire_livre_screen.dart';
 import 'scanner_isbn_screen.dart';
+import 'serie_livres.dart';
+
+/// Icône et couleur de l'avancement d'un livre.
+({IconData icone, Color couleur}) styleLecture(StatutLecture s) => switch (s) {
+  StatutLecture.aLire => (
+    icone: Icons.bookmark_border,
+    couleur: const Color(0xFF5BB8E8),
+  ),
+  StatutLecture.enCours => (
+    icone: Icons.auto_stories,
+    couleur: const Color(0xFFE5913A),
+  ),
+  StatutLecture.lu => (
+    icone: Icons.check_circle_outline,
+    couleur: const Color(0xFF6CBF5F),
+  ),
+  StatutLecture.souhait => (
+    icone: Icons.favorite_border,
+    couleur: const Color(0xFFE0708A),
+  ),
+};
 
 class ListeLivresScreen extends StatefulWidget {
   const ListeLivresScreen({
@@ -21,8 +43,12 @@ class ListeLivresScreen extends StatefulWidget {
     this.onGererLieux,
     this.recherche,
     this.scanner,
+    this.vueScanner,
     this.preferences,
   });
+
+  /// Appareil photo du scan à la chaîne (null : codes tapés).
+  final VueScanner? vueScanner;
 
   final BibliothequeController controller;
 
@@ -78,6 +104,22 @@ class _ListeLivresScreenState extends State<ListeLivresScreen> {
     }
   }
 
+  /// Plusieurs livres à la suite, dans un même emplacement.
+  void _scannerSerie() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => ScanSerieScreen(
+        serie: SerieLivres(
+          controller: widget.controller,
+          lieux: widget.lieux,
+          recherche: widget.recherche!,
+        ),
+        vueScanner: widget.vueScanner,
+        lieuParDefaut: widget.lieux.parId(_lieu ?? '')?.id,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return PageOdv(
@@ -105,11 +147,12 @@ class _ListeLivresScreenState extends State<ListeLivresScreen> {
       ),
       menu: widget.menu,
       actions: [
-        if (widget.scanner != null)
-          IconButton(
-            tooltip: 'Scanner un livre',
-            icon: const Icon(Icons.qr_code_scanner),
-            onPressed: _scanner,
+        if (widget.scanner != null || widget.recherche != null)
+          BoutonScan(
+            un: 'Un livre',
+            plusieurs: 'Plusieurs livres à la suite',
+            onUn: widget.scanner == null ? null : _scanner,
+            onPlusieurs: widget.recherche == null ? null : _scannerSerie,
           ),
         if (widget.onGererLieux != null)
           IconButton(
@@ -158,6 +201,15 @@ class _ListeLivresScreenState extends State<ListeLivresScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(
+                          avatar: switch (f.statut) {
+                            // Coché : la coche prend la place de l'icône.
+                            final s? when _filtre != f => Icon(
+                              styleLecture(s).icone,
+                              size: 18,
+                              color: styleLecture(s).couleur,
+                            ),
+                            _ => null,
+                          },
                           label: Text(f.libelle),
                           selected: _filtre == f,
                           onSelected: (_) => setState(() => _filtre = f),
@@ -218,12 +270,10 @@ class _LigneLivre extends StatelessWidget {
     ].join(' · ');
     return CarteLigne(
       onTap: onTap,
-      leading: IconeCarree(switch (livre.statut) {
-        StatutLecture.aLire => Icons.bookmark_border,
-        StatutLecture.enCours => Icons.auto_stories,
-        StatutLecture.lu => Icons.check_circle_outline,
-        StatutLecture.souhait => Icons.favorite_border,
-      }),
+      leading: IconeCarree(
+        styleLecture(livre.statut).icone,
+        couleur: styleLecture(livre.statut).couleur,
+      ),
       title: Text(livre.titre),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

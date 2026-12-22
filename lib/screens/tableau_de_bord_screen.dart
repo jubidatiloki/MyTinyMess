@@ -13,6 +13,9 @@ import '../state/cuisine.dart';
 import '../state/frigo_controller.dart';
 import '../state/bazar_controller.dart';
 import '../state/lieux_controller.dart';
+import '../state/pense_betes_controller.dart';
+import 'pense_betes/pense_bete_screen.dart';
+import 'pense_betes/pense_betes_screen.dart';
 import '../state/preferences_controller.dart';
 import '../theme.dart';
 import '../widgets/communs.dart';
@@ -29,6 +32,7 @@ class TableauDeBordScreen extends StatelessWidget {
     required this.cave,
     required this.frigo,
     required this.bazar,
+    required this.penseBetes,
     required this.cuisine,
     required this.annuaire,
     required this.preferences,
@@ -44,6 +48,9 @@ class TableauDeBordScreen extends StatelessWidget {
 
   /// Mon bazar (garanties, emplacements).
   final BazarController bazar;
+
+  /// Pense-bêtes (les épinglés sont affichés).
+  final PenseBetesController penseBetes;
 
   /// Agenda, repas et courses (carte « Aujourd'hui »).
   final Cuisine cuisine;
@@ -95,6 +102,7 @@ class TableauDeBordScreen extends StatelessWidget {
           bibliotheque,
           cave,
           bazar,
+          penseBetes,
           annuaire,
           lieux,
           preferences,
@@ -181,6 +189,33 @@ class TableauDeBordScreen extends StatelessWidget {
                 ],
                 const TitreSection('Aujourd\'hui'),
                 _aujourdhui(context),
+                if (penseBetes.epingles.isNotEmpty) ...[
+                  const TitreSection('Pense-bêtes épinglés'),
+                  CarteGroupe(
+                    key: const Key('carte-pense-betes'),
+                    enfants: [
+                      for (final n in penseBetes.epingles)
+                        ListTile(
+                          key: Key('epingle-${n.id}'),
+                          leading: IconeCarree(
+                            iconePenseBete(n.type),
+                            couleur: couleurPenseBete(n.type),
+                          ),
+                          title: Text(n.nom),
+                          subtitle: n.resume.isEmpty
+                              ? null
+                              : Text(
+                                  n.resume,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () =>
+                              PenseBeteScreen.ouvrir(context, penseBetes, n),
+                        ),
+                    ],
+                  ),
+                ],
                 if (lieux.elements.isEmpty) ...[
                   const TitreSection('Emplacements'),
                   _aucunEmplacement(),

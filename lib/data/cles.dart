@@ -5,7 +5,9 @@ import '../state/bibliotheque_controller.dart';
 import '../state/categories_controller.dart';
 import '../state/cave_controller.dart';
 import '../state/frigo_controller.dart';
+import '../state/historique_courses_controller.dart';
 import '../state/lieux_controller.dart';
+import '../state/pense_betes_controller.dart';
 import '../state/preferences_controller.dart';
 import '../state/recettes_controller.dart';
 import '../state/seances_controller.dart';
@@ -29,6 +31,8 @@ const clesDonnees = [
   AnnuaireController.cle,
   LieuxController.cle,
   SeancesController.cle,
+  HistoriqueCoursesController.cle,
+  PenseBetesController.cle,
   // Anciennes clés (versions 0.3 à 0.5), fusionnées ensuite dans « lieux ».
   LieuxController.ancienneCleLivres,
   LieuxController.ancienneCleCave,
@@ -53,4 +57,6 @@ const clesSynchronisees = [
   AnnuaireController.cle,
   LieuxController.cle,
   SeancesController.cle,
+  HistoriqueCoursesController.cle,
+  PenseBetesController.cle,
 ];

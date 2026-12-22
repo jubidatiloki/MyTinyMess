@@ -10,6 +10,7 @@ import '../../widgets/icones_aliments.dart';
 import '../../widgets/page.dart';
 import '../repas/actions_repas.dart';
 import 'habituels_screen.dart';
+import 'historique_courses_screen.dart';
 
 /// Rayon des articles dont l'aliment n'est pas connu du frigo.
 const rayonDivers = 'Divers';
@@ -48,6 +49,9 @@ class CoursesScreen extends StatefulWidget {
 class _CoursesScreenState extends State<CoursesScreen> {
   final _nouvel = TextEditingController();
 
+  /// Ce que l'on ajoute : un objet (bazar) ou un aliment (frigo).
+  bool _objet = false;
+
   @override
   void dispose() {
     _nouvel.dispose();
@@ -59,7 +63,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
     if (t.isEmpty) {
       return;
     }
-    final ajoute = await widget.cuisine.courses.ajouter(t);
+    final ajoute = await widget.cuisine.courses.ajouter(
+      t,
+      objet: _objet || widget.cuisine.estObjetConnu(t),
+    );
     _nouvel.clear();
     if (!ajoute && mounted) {
       await informer(context, '« $t » est déjà dans la liste.');
@@ -67,13 +74,15 @@ class _CoursesScreenState extends State<CoursesScreen> {
   }
 
   Future<void> _ranger() async {
-    final n = await widget.cuisine.courses.rangerDansFrigo(
-      widget.cuisine.frigo,
-    );
+    final ranges = await widget.cuisine.rangerAchats();
+    final objets = ranges.where((a) => a.objet).length;
+    final aliments = ranges.length - objets;
+    String nombre(int n, String nom) =>
+        '$n $nom${n > 1 ? 's' : ''} rangé${n > 1 ? 's' : ''}';
     if (mounted) {
       await informer(
         context,
-        '$n article${n > 1 ? 's' : ''} rangé${n > 1 ? 's' : ''} dans le frigo.',
+        '${[if (aliments > 0) '${nombre(aliments, 'article')} dans le frigo', if (objets > 0) '${nombre(objets, 'objet')} dans Mon bazar'].join(', ')}.',
       );
     }
   }
@@ -97,6 +106,19 @@ class _CoursesScreenState extends State<CoursesScreen> {
       ),
       menu: widget.menu,
       actions: [
+        if (widget.cuisine.historique != null)
+          IconButton(
+            key: const Key('historique-courses'),
+            tooltip: 'Dernières courses',
+            icon: const Icon(Icons.history),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    HistoriqueCoursesScreen(cuisine: widget.cuisine),
+              ),
+            ),
+          ),
         if (widget.cuisine.habituels != null)
           IconButton(
             key: const Key('produits-habituels'),
@@ -115,6 +137,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
         builder: (context, _) {
           final aAcheter = courses.elements.where((a) => !a.coche).toList();
           final achetes = courses.elements.where((a) => a.coche).toList();
+          final objets = aAcheter.where((a) => a.objet).toList();
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
@@ -125,7 +148,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _ajouter(),
                 decoration: InputDecoration(
-                  hintText: 'Ajouter un article (lait, pain…)',
+                  hintText: _objet
+                      ? 'Ajouter un objet (piles, ampoule…)'
+                      : 'Ajouter un article (lait, pain…)',
                   prefixIcon: const Icon(Icons.add_shopping_cart),
                   suffixIcon: IconButton(
                     tooltip: 'Ajouter à la liste',
@@ -134,6 +159,28 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   ),
                 ),
               ),
+              if (widget.cuisine.bazar != null) ...[
+                const SizedBox(height: 8),
+                // Après l'achat, un objet va dans le bazar et pas au frigo.
+                SegmentedButton<bool>(
+                  key: const Key('sorte-article'),
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(
+                      value: false,
+                      label: Text('Aliment'),
+                      icon: Icon(Icons.kitchen_outlined),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      label: Text('Objet'),
+                      icon: Icon(Icons.inventory_2_outlined),
+                    ),
+                  ],
+                  selected: {_objet},
+                  onSelectionChanged: (s) => setState(() => _objet = s.first),
+                ),
+              ],
               if (aAcheter.isEmpty && achetes.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(top: 48),
@@ -148,7 +195,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 const TitreSection('À acheter'),
                 // Rangés par rayon (catégorie de l'aliment dans le frigo).
                 for (final MapEntry(key: rayon, value: articles) in rayons(
-                  aAcheter,
+                  aAcheter.where((a) => !a.objet),
                   widget.cuisine.frigo.categorieDe,
                 ).entries) ...[
                   Padding(
@@ -173,6 +220,28 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   for (final a in articles)
                     _Article(article: a, cuisine: widget.cuisine),
                 ],
+                if (objets.isNotEmpty) ...[
+                  const Padding(
+                    key: Key('rayon-objets'),
+                    padding: EdgeInsets.fromLTRB(4, 4, 4, 6),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 18,
+                          color: Color(0xFFE5A23A),
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Objets',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (final a in objets)
+                    _Article(article: a, cuisine: widget.cuisine),
+                ],
               ],
               if (achetes.isNotEmpty) ...[
                 const TitreSection('Dans le panier'),
@@ -186,7 +255,13 @@ class _CoursesScreenState extends State<CoursesScreen> {
                     FilledButton.icon(
                       key: const Key('ranger-frigo'),
                       icon: const Icon(Icons.kitchen_outlined),
-                      label: const Text('Ranger les achats dans le frigo'),
+                      label: Text(
+                        !achetes.any((a) => a.objet)
+                            ? 'Ranger les achats dans le frigo'
+                            : achetes.every((a) => a.objet)
+                            ? 'Ranger les achats dans le bazar'
+                            : 'Ranger les achats (frigo et bazar)',
+                      ),
                       onPressed: _ranger,
                     ),
                     OutlinedButton.icon(
@@ -215,15 +290,24 @@ class _Article extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = PaletteOdv.de(context);
     final a = article;
-    final details = [?a.quantite, ?a.origine].join(' · ');
+    final details = [
+      ?a.quantite,
+      if (a.objet && a.coche) 'Objet',
+      ?a.origine,
+    ].join(' · ');
     return Padding(
       key: Key('article-${a.id}'),
       padding: const EdgeInsets.only(bottom: 8),
       child: Card(
         clipBehavior: Clip.antiAlias,
-        // Appui long : modifier la quantité.
+        // Appui long : modifier la quantité (ou aliment / objet).
         child: GestureDetector(
-          onLongPress: () => modifierQuantite(context, cuisine.courses, a),
+          onLongPress: () => modifierQuantite(
+            context,
+            cuisine.courses,
+            a,
+            sorte: cuisine.bazar != null,
+          ),
           child: CheckboxListTile(
             value: a.coche,
             onChanged: (_) => cuisine.courses.basculer(a.id),
@@ -264,21 +348,29 @@ String quantitePlusMoins(String? quantite, int pas) {
   return '${n < 1 ? 1 : n}${m.group(2)}';
 }
 
-/// Fenêtre « Quantité » d'un article de la liste de courses.
+/// Fenêtre « Quantité » d'un article de la liste de courses. [sorte] : avec
+/// le choix entre aliment et objet.
 Future<void> modifierQuantite(
   BuildContext context,
   CoursesController courses,
-  ArticleCourses article,
-) => showDialog<void>(
+  ArticleCourses article, {
+  bool sorte = false,
+}) => showDialog<void>(
   context: context,
-  builder: (_) => _DialogueQuantite(courses: courses, article: article),
+  builder: (_) =>
+      _DialogueQuantite(courses: courses, article: article, sorte: sorte),
 );
 
 class _DialogueQuantite extends StatefulWidget {
-  const _DialogueQuantite({required this.courses, required this.article});
+  const _DialogueQuantite({
+    required this.courses,
+    required this.article,
+    required this.sorte,
+  });
 
   final CoursesController courses;
   final ArticleCourses article;
+  final bool sorte;
 
   @override
   State<_DialogueQuantite> createState() => _DialogueQuantiteState();
@@ -286,6 +378,7 @@ class _DialogueQuantite extends StatefulWidget {
 
 class _DialogueQuantiteState extends State<_DialogueQuantite> {
   late final _quantite = TextEditingController(text: widget.article.quantite);
+  late bool _objet = widget.article.objet;
 
   @override
   void dispose() {
@@ -303,6 +396,9 @@ class _DialogueQuantiteState extends State<_DialogueQuantite> {
 
   Future<void> _valider() async {
     await widget.courses.changerQuantite(widget.article.id, _quantite.text);
+    if (_objet != widget.article.objet) {
+      await widget.courses.changerSorte(widget.article.id, objet: _objet);
+    }
     if (mounted) {
       Navigator.pop(context);
     }
@@ -311,35 +407,19 @@ class _DialogueQuantiteState extends State<_DialogueQuantite> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(widget.article.nom),
-    content: Row(
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton.outlined(
-          key: const Key('quantite-moins'),
-          tooltip: 'Un de moins',
-          icon: const Icon(Icons.remove),
-          onPressed: () => _ajuster(-1),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: TextField(
-            key: const Key('champ-quantite-article'),
-            controller: _quantite,
-            autofocus: true,
-            textAlign: TextAlign.center,
-            decoration: const InputDecoration(
-              labelText: 'Quantité',
-              hintText: '2, 500 g, 1 l…',
-            ),
-            onSubmitted: (_) => _valider(),
+        _champQuantite(),
+        if (widget.sorte)
+          SwitchListTile(
+            key: const Key('article-objet'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('C\'est un objet'),
+            subtitle: const Text('Rangé dans Mon bazar'),
+            value: _objet,
+            onChanged: (v) => setState(() => _objet = v),
           ),
-        ),
-        const SizedBox(width: 8),
-        IconButton.outlined(
-          key: const Key('quantite-plus'),
-          tooltip: 'Un de plus',
-          icon: const Icon(Icons.add),
-          onPressed: () => _ajuster(1),
-        ),
       ],
     ),
     actions: [
@@ -351,6 +431,38 @@ class _DialogueQuantiteState extends State<_DialogueQuantite> {
         key: const Key('valider-quantite'),
         onPressed: _valider,
         child: const Text('Enregistrer'),
+      ),
+    ],
+  );
+
+  Widget _champQuantite() => Row(
+    children: [
+      IconButton.outlined(
+        key: const Key('quantite-moins'),
+        tooltip: 'Un de moins',
+        icon: const Icon(Icons.remove),
+        onPressed: () => _ajuster(-1),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: TextField(
+          key: const Key('champ-quantite-article'),
+          controller: _quantite,
+          autofocus: true,
+          textAlign: TextAlign.center,
+          decoration: const InputDecoration(
+            labelText: 'Quantité',
+            hintText: '2, 500 g, 1 l…',
+          ),
+          onSubmitted: (_) => _valider(),
+        ),
+      ),
+      const SizedBox(width: 8),
+      IconButton.outlined(
+        key: const Key('quantite-plus'),
+        tooltip: 'Un de plus',
+        icon: const Icon(Icons.add),
+        onPressed: () => _ajuster(1),
       ),
     ],
   );

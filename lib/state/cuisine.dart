@@ -4,13 +4,17 @@ import 'package:uuid/uuid.dart';
 import '../data/recherche_recettes.dart';
 import '../models/agenda.dart';
 import '../models/aliment.dart';
+import '../models/courses_faites.dart';
 import '../models/lieu.dart';
+import '../models/objet.dart';
 import '../models/recette.dart';
 import '../models/seance_cuisine.dart';
 import 'agenda_controller.dart';
+import 'bazar_controller.dart';
 import 'cave_controller.dart';
 import 'collection_controller.dart';
 import 'frigo_controller.dart';
+import 'historique_courses_controller.dart';
 import 'recettes_controller.dart';
 import 'seances_controller.dart';
 
@@ -27,6 +31,8 @@ class Cuisine {
     this.cave,
     this.habituels,
     this.seances,
+    this.bazar,
+    this.historique,
   });
 
   final RecettesController recettes;
@@ -46,6 +52,12 @@ class Cuisine {
 
   /// Séances de batch cooking (null = indisponible).
   final SeancesController? seances;
+
+  /// Objets de la maison : les objets achetés y sont rangés.
+  final BazarController? bazar;
+
+  /// Dernières courses rangées.
+  final HistoriqueCoursesController? historique;
 
   /// Recettes à proposer pour le menu d'une semaine : celles réalisables
   /// avec le frigo d'abord, les favorites en tête, puis le reste du carnet
@@ -107,7 +119,98 @@ class Cuisine {
     ?cave,
     ?habituels,
     ?seances,
+    ?bazar,
+    ?historique,
   ]);
+
+  /// Range les articles cochés (achetés) : les aliments dans le frigo, les
+  /// objets dans le bazar. Un de plus s'il y est déjà (même nom), sinon une
+  /// nouvelle fiche. Le tout est noté dans l'historique des courses et
+  /// renvoyé.
+  Future<List<AchatRange>> rangerAchats() async {
+    final ranges = <AchatRange>[];
+    for (final article in courses.elements.where((a) => a.coche).toList()) {
+      if (article.objet && bazar != null) {
+        ranges.add(await _rangerObjet(article, bazar!));
+      } else {
+        ranges.add(await _rangerAliment(article));
+      }
+      await courses.supprimer(article.id);
+    }
+    await historique?.retenir(ranges);
+    return ranges;
+  }
+
+  /// Nom d'un objet du bazar, qui n'est pas aussi un aliment du frigo.
+  bool estObjetConnu(String nom) =>
+      (bazar?.elements.any((o) => _memeNom(o.nom, nom)) ?? false) &&
+      !frigo.elements.any((a) => _memeNom(a.nom, nom));
+
+  static bool _memeNom(String a, String b) =>
+      normaliser(a.trim()) == normaliser(b.trim());
+
+  Future<AchatRange> _rangerAliment(ArticleCourses article) async {
+    final existant = frigo.elements
+        .where((a) => _memeNom(a.nom, article.nom))
+        .firstOrNull;
+    final Aliment aliment;
+    if (existant != null) {
+      await frigo.ajouterUn(existant.id);
+      aliment = existant;
+    } else {
+      aliment = Aliment(
+        id: const Uuid().v4(),
+        nom: article.nom,
+        contenance: article.quantite,
+        dateAjout: frigo.aujourdhui,
+        lieuId: frigo.lieux?.seulLieu(TypeLieu.frigo),
+      );
+      await frigo.enregistrer(aliment);
+    }
+    return AchatRange(
+      nom: article.nom,
+      elementId: aliment.id,
+      quantite: article.quantite,
+      nouveau: existant == null,
+      lieu: frigo.emplacementDe(aliment),
+    );
+  }
+
+  Future<AchatRange> _rangerObjet(
+    ArticleCourses article,
+    BazarController bazar,
+  ) async {
+    final existant = bazar.elements
+        .where((o) => _memeNom(o.nom, article.nom))
+        .firstOrNull;
+    // « 4 » : quatre objets ; « 3 m », « 2 lots » : un objet, précision
+    // gardée dans les notes.
+    final q = article.quantite?.trim();
+    final nombre = int.tryParse(q ?? '');
+    final n = nombre == null || nombre < 1 ? 1 : nombre;
+    final Objet objet;
+    if (existant != null) {
+      objet = existant.avecQuantite(existant.quantite + n);
+    } else {
+      objet = Objet(
+        id: const Uuid().v4(),
+        nom: article.nom,
+        quantite: n,
+        dateAchat: frigo.aujourdhui,
+        lieuId: bazar.lieux?.seulLieu(TypeLieu.bazar),
+        notes: q == null || q.isEmpty || nombre != null ? '' : 'Quantité : $q',
+      );
+    }
+    await bazar.enregistrer(objet);
+    return AchatRange(
+      nom: article.nom,
+      elementId: objet.id,
+      quantite: q,
+      objet: true,
+      nouveau: existant == null,
+      lieu: bazar.emplacementDe(objet),
+    );
+  }
 
   // ---------------------------------------------------------------------
   // Batch cooking

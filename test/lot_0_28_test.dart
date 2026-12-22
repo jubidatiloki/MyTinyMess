@@ -232,7 +232,8 @@ void main() {
     final depot = DepotMemoire();
     await lancer(tester, depot);
     await ouvrirMenu(tester, 'cave');
-    await toucher(tester, find.byKey(const Key('scanner-bouteille')));
+    await toucher(tester, find.byKey(const Key('scanner')));
+    await toucher(tester, find.byKey(const Key('scanner-un')));
     // Fiche pré-remplie avec ce qui a été trouvé en ligne.
     expect(find.text('Côtes du Rhône'), findsOneWidget);
     expect(find.text('Guigal'), findsOneWidget);
@@ -241,7 +242,8 @@ void main() {
     expect(b.codeBarres, '3500610000001');
     expect(b.quantite, 1);
     // Deuxième scan : une bouteille de plus, sans formulaire.
-    await toucher(tester, find.byKey(const Key('scanner-bouteille')));
+    await toucher(tester, find.byKey(const Key('scanner')));
+    await toucher(tester, find.byKey(const Key('scanner-un')));
     expect(find.textContaining('2 en stock'), findsOneWidget);
     await toucher(tester, find.text('OK'));
     b = Bouteille.fromJson((await depot.lire(CaveController.cle)).single);

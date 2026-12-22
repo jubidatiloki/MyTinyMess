@@ -1,3 +1,5 @@
+import 'package:uuid/uuid.dart';
+
 import '../data/depot.dart';
 import '../models/bouteille.dart';
 import '../models/lieu.dart';
@@ -91,6 +93,65 @@ class CaveController extends CollectionController<Bouteille> {
       }
     }
     return null;
+  }
+
+  /// Commentaire des entrées faites par scan.
+  static const scannee = 'Scannée';
+
+  /// Une bouteille de plus avec ce code-barres, rangée dans [lieuId] : dans
+  /// la fiche de cet emplacement, sinon dans une fiche sans emplacement ou
+  /// épuisée (qui y est alors rangée), sinon dans une copie de la fiche.
+  /// Sans [lieuId], la première fiche connue. null si le code est inconnu.
+  Future<Bouteille?> ajouterScannee(String code, String? lieuId) async {
+    final connues = elements.where((b) => b.codeBarres == code).toList();
+    if (connues.isEmpty) {
+      return null;
+    }
+    Bouteille? choix = lieuId == null
+        ? connues.first
+        : connues.where((b) => b.emplacement.lieuId == lieuId).firstOrNull;
+    if (choix == null) {
+      final libre = connues
+          .where((b) => b.emplacement.lieuId == null || !b.enStock)
+          .firstOrNull;
+      choix = libre != null
+          ? libre.avecEmplacement(Emplacement(lieuId: lieuId))
+          : Bouteille.fromJson({
+              ...connues.first.toJson()
+                ..remove('niveau')
+                ..remove('mouvements'),
+              'id': const Uuid().v4(),
+              'quantite': 0,
+              'emplacement': Emplacement(lieuId: lieuId).toJson(),
+            });
+    }
+    final b = choix.ajouter(1, commentaire: scannee);
+    await enregistrer(b);
+    return b;
+  }
+
+  /// Annule la dernière entrée par scan : une bouteille de moins, sans la
+  /// compter comme bue. La fiche disparaît si elle ne contenait que ça.
+  Future<void> annulerScan(String id) async {
+    final b = parId(id);
+    if (b == null) {
+      return;
+    }
+    final i = b.mouvements.lastIndexWhere((m) => m.commentaire == scannee);
+    if (b.quantite <= 1 && b.mouvements.length <= 1) {
+      await supprimer(id);
+      return;
+    }
+    await enregistrer(
+      Bouteille.fromJson({
+        ...b.toJson(),
+        'quantite': b.quantite > 0 ? b.quantite - 1 : 0,
+        'mouvements': [
+          for (final (n, m) in b.mouvements.indexed)
+            if (n != i) m.toJson(),
+        ],
+      }),
+    );
   }
 
   Future<void> ajouterBouteilles(String id, int n, {String? commentaire}) =>
