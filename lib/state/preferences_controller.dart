@@ -28,6 +28,7 @@ class PreferencesController extends ChangeNotifier {
   bool _joursFeries = true;
   bool _rappels = false;
   bool _sagasRegroupees = true;
+  String? _versionVue;
   int? _objectifLecture;
   Set<String> _replies = {};
   Set<String> _rubriquesCachees = {};
@@ -75,6 +76,10 @@ class PreferencesController extends ChangeNotifier {
   /// Livres d'une même saga réunis sur une ligne dans la bibliothèque.
   bool get sagasRegroupees => _sagasRegroupees;
 
+  /// Dernière version de l'application utilisée sur cet appareil, une fois
+  /// ses nouveautés vues.
+  String? get versionVue => _versionVue;
+
   /// Nombre de livres à lire dans l'année (null : pas d'objectif).
   int? get objectifLecture => _objectifLecture;
 
@@ -100,6 +105,7 @@ class PreferencesController extends ChangeNotifier {
       _joursFeries = p['joursFeries'] as bool? ?? true;
       _rappels = p['rappels'] as bool? ?? false;
       _sagasRegroupees = p['sagasRegroupees'] as bool? ?? true;
+      _versionVue = p['versionVue'] as String?;
       _objectifLecture = (p['objectifLecture'] as num?)?.toInt();
       _rubriquesCachees = {
         ...?(p['rubriquesCachees'] as List?)?.cast<String>(),
@@ -144,6 +150,11 @@ class PreferencesController extends ChangeNotifier {
     await _sauver();
   }
 
+  Future<void> retenirVersion(String version) async {
+    _versionVue = version;
+    await _sauver();
+  }
+
   Future<void> changerJoursFeries(bool visibles) async {
     _joursFeries = visibles;
     await _sauver();
@@ -178,6 +189,7 @@ class PreferencesController extends ChangeNotifier {
         'joursFeries': _joursFeries,
         'rappels': _rappels,
         'sagasRegroupees': _sagasRegroupees,
+        'versionVue': ?_versionVue,
         'objectifLecture': ?_objectifLecture,
         'rubriquesCachees': _rubriquesCachees.toList(),
         'replies': _replies.toList(),

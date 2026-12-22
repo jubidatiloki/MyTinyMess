@@ -35,6 +35,13 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.33.0', '22/12/2026', [
+    Nouveaute(
+      _a,
+      'Après une mise à jour, une fenêtre présente les nouveautés à '
+      'l\'ouverture de l\'application (une seule fois par version).',
+    ),
+  ]),
   VersionApp('0.32.0', '22/12/2026', [
     Nouveaute(
       _a,

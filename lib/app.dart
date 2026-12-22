@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'data/changelog.dart';
 import 'data/cles.dart';
 import 'data/depot.dart';
 import 'data/liens.dart';
@@ -18,6 +19,7 @@ import 'models/recette.dart';
 import 'screens/annuaire/reception_adresse.dart';
 import 'screens/bibliotheque/scanner_isbn_screen.dart';
 import 'screens/scan_serie_screen.dart';
+import 'screens/nouveautes_dialog.dart';
 import 'screens/racine_screen.dart';
 import 'state/agenda_controller.dart';
 import 'state/annuaire_controller.dart';
@@ -36,12 +38,14 @@ import 'state/seances_controller.dart';
 import 'state/synchro_controller.dart';
 import 'state/types_bouteille_controller.dart';
 import 'theme.dart';
+import 'version.dart';
 
 class MyTinyMessApp extends StatefulWidget {
   const MyTinyMessApp({
     super.key,
     required this.depot,
     this.preferences,
+    this.nouveautes = const [],
     this.rechercheIsbn,
     this.scannerIsbn,
     this.rechercheProduit,
@@ -69,6 +73,10 @@ class MyTinyMessApp extends StatefulWidget {
   /// Préférences déjà chargées (par main.dart, pour ouvrir directement
   /// le bon thème). Sinon elles sont chargées ici.
   final PreferencesController? preferences;
+
+  /// Versions à présenter à l'ouverture, après une mise à jour (vide : pas
+  /// de fenêtre).
+  final List<VersionApp> nouveautes;
 
   /// Recherche par ISBN (par défaut : en ligne) et scanner (par défaut :
   /// appareil photo, si la plateforme en a un). Remplaçables dans les tests.
@@ -231,10 +239,28 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       }[cle];
       c?.call();
     });
+    if (widget.nouveautes.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _montrerNouveautes());
+    }
     _ecouteLiens = widget.liensRecus?.listen(
       (lien) => _reception = _reception.then((_) => _recevoir(lien)),
       onError: (_) {},
     );
+  }
+
+  /// Fenêtre des nouveautés ; la version n'est retenue qu'une fois fermée.
+  Future<void> _montrerNouveautes() async {
+    final contexte = _navigateur.currentContext;
+    if (!mounted || contexte == null) {
+      return;
+    }
+    await showDialog<void>(
+      context: contexte,
+      builder: (_) => NouveautesDialog(versions: widget.nouveautes),
+    );
+    if (mounted) {
+      await _preferences.retenirVersion(kVersionApp);
+    }
   }
 
   Future<void> _recevoir(Uri lien) async {

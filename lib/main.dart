@@ -20,6 +20,7 @@ import 'firebase_options.dart';
 
 export 'data/cles.dart';
 import 'data/fusion_lieux.dart';
+import 'state/nouveautes_lancement.dart';
 import 'state/preferences_controller.dart';
 import 'state/synchro_controller.dart';
 
@@ -60,6 +61,7 @@ Future<void> main() async {
   // thème et sur le bon écran.
   final preferences = PreferencesController(depot);
   await preferences.charger();
+  final nouveautes = await nouveautesAuLancement(depot, preferences);
   final synchronise = DepotSynchronise(depot, cles: clesSynchronisees);
   final compte = await preparerCompte();
   final synchro = SynchroController(
@@ -73,6 +75,7 @@ Future<void> main() async {
       depot: synchronise,
       synchro: synchro,
       preferences: preferences,
+      nouveautes: nouveautes,
       // Adresses partagées : les liens n'ouvrent que l'application Android.
       liensRecus: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
           ? AppLinks().uriLinkStream

@@ -6,7 +6,8 @@ import '../theme.dart';
 import '../version.dart';
 import '../widgets/page.dart';
 
-IconData _icone(TypeNouveaute t) => switch (t) {
+/// Icône d'une nouveauté selon son type.
+IconData iconeNouveaute(TypeNouveaute t) => switch (t) {
   TypeNouveaute.ajout => Icons.add_circle_outline,
   TypeNouveaute.amelioration => Icons.auto_awesome_outlined,
   TypeNouveaute.correction => Icons.build_outlined,
@@ -45,7 +46,7 @@ class NouveautesScreen extends StatelessWidget {
                 for (final n in v.nouveautes)
                   ListTile(
                     leading: Icon(
-                      _icone(n.type),
+                      iconeNouveaute(n.type),
                       color: n.type == TypeNouveaute.correction
                           ? p.texteSecondaire
                           : vertOdv,
