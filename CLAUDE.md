@@ -2,7 +2,10 @@
 
 Application Flutter (Android + web + Windows) pour gérer **sa bibliothèque** (livres, notes, lecture, prêts / emprunts) et **sa cave à vin** (bouteilles, entrées / sorties, emplacement exact). Utilisateur francophone, non développeur : **toujours répondre en français**, simplement, sans jargon inutile.
 
+**À lire en début de session : `AVANCEMENT.md`** (où on en est, reprise sur un autre PC, clé de signature, journal des versions).
+
 ## Règles de travail
+- Mettre à jour `AVANCEMENT.md` à chaque version ou publication (§1, §4, §5) et quand une idée est notée ou abandonnée (§6).
 - Après chaque changement : `flutter analyze` puis `flutter test` (sans erreur, tous verts). Un hook Claude Code (`.claude/settings.json` → `outils/verifier_hook.sh`) les relance automatiquement à la fin de chaque tour si du code Dart a changé, et bloque en cas d'échec.
 - Ajouter ou adapter un test pour chaque fonctionnalité (modèles dans `test/models_test.dart`, logique dans `test/controllers_test.dart`, écrans dans `test/ecrans_test.dart`).
 - Formater seulement les fichiers modifiés (`dart format <fichiers>`).
