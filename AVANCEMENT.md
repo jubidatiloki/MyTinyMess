@@ -110,7 +110,7 @@ Ouvrir ensuite Claude Code sur le dossier `MyTinyMess` et lui demander de lire `
 
 Services en ligne :
 - **Firebase** `my-tiny-mess-app` : comptes, synchronisation et site, formule gratuite. Si `firestore.rules` change : `firebase deploy --only firestore:rules`, après accord.
-- **Page des liens d'annuaire** : le dossier `site/` est recopié dans le dépôt `jubidatiloki.github.io` (identique au 24/12/2026).
+- **Page des liens d'annuaire** : le dossier `site/` est recopié dans le dépôt `jubidatiloki.github.io` (identique au 25/12/2026).
 
 ## 4. Ce qui est fait
 
