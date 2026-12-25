@@ -10,6 +10,7 @@ import '../state/categories_controller.dart';
 import '../state/cave_controller.dart';
 import '../state/frigo_controller.dart';
 import '../state/preferences_controller.dart';
+import '../state/recettes_controller.dart';
 import '../state/synchro_controller.dart';
 import '../state/types_bouteille_controller.dart';
 import '../theme.dart';
@@ -18,6 +19,7 @@ import '../widgets/page.dart';
 import 'cave/types_bouteille_screen.dart';
 import 'compte_screen.dart';
 import 'frigo/categories_screen.dart';
+import 'repas/contraintes_screen.dart';
 
 class PreferencesScreen extends StatelessWidget {
   const PreferencesScreen({
@@ -27,6 +29,7 @@ class PreferencesScreen extends StatelessWidget {
     required this.cave,
     required this.categories,
     required this.frigo,
+    this.recettes,
     this.synchro,
     this.ouvrirLien,
     this.sauvegarde,
@@ -44,6 +47,9 @@ class PreferencesScreen extends StatelessWidget {
   final CaveController cave;
   final CategoriesController categories;
   final FrigoController frigo;
+
+  /// Recettes et leurs contraintes alimentaires.
+  final RecettesController? recettes;
   final SynchroController? synchro;
   final OuvrirLien? ouvrirLien;
   final Widget? menu;
@@ -55,7 +61,13 @@ class PreferencesScreen extends StatelessWidget {
       sousTitre: 'Apparence et navigation',
       menu: menu,
       corps: ListenableBuilder(
-        listenable: Listenable.merge([controller, types, categories, ?synchro]),
+        listenable: Listenable.merge([
+          controller,
+          types,
+          categories,
+          ?recettes?.contraintes,
+          ?synchro,
+        ]),
         builder: (context, _) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           children: [
@@ -149,6 +161,24 @@ class PreferencesScreen extends StatelessWidget {
                 ),
               ],
             ),
+            if (recettes?.contraintes != null) ...[
+              const TitreSection('Repas & recettes'),
+              CarteGroupe(
+                enfants: [
+                  ListTile(
+                    key: const Key('pref-contraintes'),
+                    leading: const IconeCarree(Icons.no_food_outlined),
+                    title: const Text('Contraintes alimentaires'),
+                    subtitle: Text(
+                      recettes!.contraintes!.resume ??
+                          'Régime, allergies, aliments à exclure',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => ContraintesScreen.ouvrir(context, recettes!),
+                  ),
+                ],
+              ),
+            ],
             const TitreSection('Bibliothèque'),
             CarteGroupe(
               enfants: [
@@ -201,7 +231,8 @@ class PreferencesScreen extends StatelessWidget {
                     subtitle: const Text(
                       'Chaque matin à 8 h : agenda du jour, anniversaires '
                       '(une semaine avant, la veille et le jour même) et '
-                      'aliments à consommer. Rendez-vous : 30 min avant.',
+                      'aliments à consommer. Agenda : aux moments choisis dans '
+                      'chaque fiche (30 min avant, sauf autre choix).',
                     ),
                     value: controller.rappels,
                     onChanged: (v) =>

@@ -4,6 +4,7 @@ import '../state/bazar_controller.dart';
 import '../state/bibliotheque_controller.dart';
 import '../state/categories_controller.dart';
 import '../state/cave_controller.dart';
+import '../state/contraintes_controller.dart';
 import '../state/frigo_controller.dart';
 import '../state/historique_courses_controller.dart';
 import '../state/lieux_controller.dart';
@@ -24,6 +25,8 @@ const clesDonnees = [
   CategoriesController.cleAjouts,
   RecettesController.cle,
   RecettesController.cleSuivi,
+  RecettesController.clePhotos,
+  ContraintesController.cle,
   CoursesController.cle,
   RepasController.cle,
   HabituelsController.cle,
@@ -50,6 +53,8 @@ const clesSynchronisees = [
   CategoriesController.cle,
   RecettesController.cle,
   RecettesController.cleSuivi,
+  RecettesController.clePhotos,
+  ContraintesController.cle,
   CoursesController.cle,
   RepasController.cle,
   HabituelsController.cle,

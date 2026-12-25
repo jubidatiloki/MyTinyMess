@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
+import '../data/photos.dart';
 import '../data/recherche_recettes.dart';
 import '../models/agenda.dart';
 import '../models/aliment.dart';
@@ -33,6 +34,7 @@ class Cuisine {
     this.seances,
     this.bazar,
     this.historique,
+    this.choisirPhoto = choisirPhotoAppareil,
   });
 
   final RecettesController recettes;
@@ -59,16 +61,21 @@ class Cuisine {
   /// Dernières courses rangées.
   final HistoriqueCoursesController? historique;
 
+  /// Photo d'une recette : galerie ou appareil photo.
+  final ChoisirPhoto choisirPhoto;
+
   /// Recettes à proposer pour le menu d'une semaine : celles réalisables
   /// avec le frigo d'abord, les favorites en tête, puis le reste du carnet
-  /// (sans boissons ni apéritifs). Celles prévues la semaine d'avant
-  /// passent en dernier, pour varier.
+  /// (sans boissons ni apéritifs), et seulement celles qui respectent les
+  /// contraintes alimentaires. Celles prévues la semaine d'avant passent en
+  /// dernier, pour varier.
   List<Recette> candidatsMenu(DateTime lundi) {
     final avant = {
       for (final r in repas.entre(lundi.subtract(const Duration(days: 7)), 7))
         ?r.recetteId,
     };
     bool plat(Recette r) =>
+        recettes.convient(r) &&
         !r.styles.contains(StyleRecette.boisson) &&
         !r.styles.contains(StyleRecette.aperitif);
     final ordre = <Recette>[
@@ -277,6 +284,7 @@ class Cuisine {
         titre: 'Batch cooking',
         date: s.date,
         heure: existant?.heure,
+        rappels: existant?.rappels,
         type: TypeEvenement.activite,
         notes: noms.join(', '),
       ),

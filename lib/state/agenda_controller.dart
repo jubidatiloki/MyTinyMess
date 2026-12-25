@@ -23,7 +23,7 @@ class EvenementsController extends CollectionController<Evenement> {
   List<Evenement> du(DateTime jour) {
     final j = jourDe(jour);
     return elements.where((e) => e.tombeLe(j)).toList()
-      ..sort((a, b) => (a.heure ?? '').compareTo(b.heure ?? ''));
+      ..sort((a, b) => (a.heureLe(j) ?? '').compareTo(b.heureLe(j) ?? ''));
   }
 
   /// Choses à faire sans date : pas faites d'abord, puis par titre.

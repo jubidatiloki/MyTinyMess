@@ -166,6 +166,11 @@ void main() {
       expect(entete(tester), '1 recette · Boisson · « chocolat »');
 
       await toucher(tester, find.text('Chocolat chaud'));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('conseils-recette')),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Conseils'), findsOneWidget);
       expect(find.byKey(const Key('conseils-recette')), findsOneWidget);
     },

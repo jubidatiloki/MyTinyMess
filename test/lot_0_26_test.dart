@@ -174,6 +174,7 @@ void main() {
     expect(widget.last, contains('1 article à acheter'));
 
     await ouvrirPreferences(tester);
+    await tester.scrollUntilVisible(find.byKey(const Key('pref-rappels')), 200);
     await toucher(tester, find.byKey(const Key('pref-rappels')));
     expect(notifieur.demandes, 1);
     final prefs = (await depot.lire(PreferencesController.cle)).single;
@@ -185,6 +186,7 @@ void main() {
     final notifieur = _Notifieur(accepte: false);
     await lancer(tester, depot, notifieur, []);
     await ouvrirPreferences(tester);
+    await tester.scrollUntilVisible(find.byKey(const Key('pref-rappels')), 200);
     await toucher(tester, find.byKey(const Key('pref-rappels')));
     expect(find.textContaining('refusées'), findsOneWidget);
     await toucher(tester, find.text('OK'));

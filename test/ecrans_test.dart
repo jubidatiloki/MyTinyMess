@@ -776,7 +776,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Manquant'), findsOneWidget); // le beurre
 
-    await tester.ensureVisible(find.byKey(const Key('manquants-courses')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('manquants-courses')),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('manquants-courses')));
     await tester.pumpAndSettle();

@@ -35,6 +35,35 @@ const _c = TypeNouveaute.correction;
 
 /// La plus récente en premier.
 const historiqueVersions = [
+  VersionApp('0.34.0', '25/12/2026', [
+    Nouveaute(
+      _a,
+      'Agenda : plusieurs rappels pour un même rendez-vous ou une même '
+      'activité, réglables en jours, heures et minutes : 1 h 30 avant, la '
+      'veille à 18:30… (notifications sur Android).',
+    ),
+    Nouveaute(
+      _a,
+      'Agenda : un événement peut durer plusieurs jours, comme un week-end au '
+      'ski.',
+    ),
+    Nouveaute(
+      _a,
+      'Recettes : choisissez un régime ou des aliments à exclure, dans les '
+      'préférences ou en haut des recettes. Les recettes concernées ne sont '
+      'plus proposées.',
+    ),
+    Nouveaute(
+      _a,
+      'Recettes : ajoutez votre photo à n\'importe quelle recette du carnet, '
+      'depuis la galerie ou l\'appareil photo. Sans photo, un dessin rappelle '
+      'le type de plat.',
+    ),
+    Nouveaute(
+      _m,
+      'Vue d\'ensemble : les pense-bêtes épinglés sont tout en haut.',
+    ),
+  ]),
   VersionApp('0.33.0', '22/12/2026', [
     Nouveaute(
       _a,

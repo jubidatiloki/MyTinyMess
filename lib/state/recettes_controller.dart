@@ -5,47 +5,13 @@ import 'package:uuid/uuid.dart';
 
 import '../data/depot.dart';
 import '../models/aliment.dart';
+import '../models/contrainte.dart';
+import '../models/mots.dart';
 import '../models/recette.dart';
 import 'collection_controller.dart';
+import 'contraintes_controller.dart';
 
-const _motsVides = {
-  'de',
-  'des',
-  'du',
-  'la',
-  'le',
-  'les',
-  'aux',
-  'au',
-  'en',
-  'et',
-  'pour',
-  'avec',
-  'sans',
-  'une',
-  'un',
-  'bio',
-  'frais',
-  'fraiche',
-  'fraiches',
-};
-
-String _singulier(String mot) =>
-    mot.length > 3 && (mot.endsWith('s') || mot.endsWith('x'))
-    ? mot.substring(0, mot.length - 1)
-    : mot;
-
-/// Mots significatifs d'un nom, dans l'ordre : « Pommes de terre » →
-/// [pomme, terre] ; « Œufs bio » → [oeuf].
-List<String> motsCles(String texte) {
-  final propre = normaliser(
-    texte.toLowerCase().replaceAll('œ', 'oe').replaceAll('æ', 'ae'),
-  );
-  return [
-    for (final mot in propre.split(RegExp(r'[^a-z]+')))
-      if (mot.length >= 3 && !_motsVides.contains(mot)) _singulier(mot),
-  ];
-}
+export '../models/mots.dart';
 
 /// L'ingrédient est-il dans le frigo ? On compare le premier mot significatif
 /// de l'ingrédient (« pomme » pour « pommes de terre ») aux mots des aliments.
@@ -86,8 +52,35 @@ class RecettesController extends CollectionController<Recette> {
   RecettesController(
     Depot depot, {
     Future<List<Recette>> Function()? chargerIntegrees,
+    this.contraintes,
   }) : _chargerIntegrees = chargerIntegrees ?? _depuisFichier,
-       super(depot, cle);
+       super(depot, cle) {
+    contraintes?.addListener(_contraintesChangees);
+  }
+
+  /// Régimes et aliments exclus : les recettes qui ne les respectent pas ne
+  /// sont pas proposées.
+  final ContraintesController? contraintes;
+
+  /// Conflits déjà calculés, par recette.
+  var _conflits = Expando<List<Conflit>>();
+
+  void _contraintesChangees() {
+    _conflits = Expando();
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    contraintes?.removeListener(_contraintesChangees);
+    super.dispose();
+  }
+
+  /// Contraintes que [r] ne respecte pas.
+  List<Conflit> conflits(Recette r) =>
+      _conflits[r] ??= contraintes?.conflits(r) ?? const [];
+
+  bool convient(Recette r) => conflits(r).isEmpty;
 
   static const cle = 'recettes';
   static const fichier = 'assets/data/recettes.json';
@@ -95,6 +88,12 @@ class RecettesController extends CollectionController<Recette> {
   /// Favoris et recettes réalisées (toutes recettes, intégrées comprises).
   static const cleSuivi = 'suiviRecettes';
   Map<String, SuiviRecette> _suivi = {};
+
+  /// Photos ajoutées par l'utilisateur (toutes recettes, intégrées
+  /// comprises), à part pour ne pas alourdir les recettes.
+  static const clePhotos = 'photosRecettes';
+  List<Map<String, dynamic>> _photos = [];
+  final _octets = <String, Uint8List>{};
 
   final Future<List<Recette>> Function() _chargerIntegrees;
   List<Recette> _integrees = const [];
@@ -128,7 +127,60 @@ class RecettesController extends CollectionController<Recette> {
       for (final j in await depot.lire(cleSuivi))
         j['id'] as String: SuiviRecette.fromJson(j),
     };
+    await _lirePhotos();
     await super.charger();
+  }
+
+  Future<void> _lirePhotos() async {
+    _photos = await depot.lire(clePhotos);
+    _octets.clear();
+  }
+
+  /// Relit seulement les photos (changées sur un autre appareil).
+  Future<void> chargerPhotos() async {
+    await _lirePhotos();
+    notifyListeners();
+  }
+
+  /// Photo (JPEG) ajoutée à cette recette, ou null.
+  Uint8List? photo(String id) {
+    final deja = _octets[id];
+    if (deja != null) {
+      return deja;
+    }
+    for (final p in _photos) {
+      if (p['id'] == id && p['image'] is String) {
+        try {
+          return _octets[id] = base64Decode(p['image'] as String);
+        } on FormatException {
+          return null;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Ajoute ou remplace la photo d'une recette ([octets] null : la retire).
+  Future<void> definirPhoto(Recette r, Uint8List? octets) async {
+    _octets.remove(r.id);
+    _photos = [
+      for (final p in _photos)
+        if (p['id'] != r.id) p,
+      if (octets != null)
+        {'id': r.id, 'nom': r.nom, 'image': base64Encode(octets)},
+    ];
+    notifyListeners();
+    await depot.ecrire(clePhotos, _photos);
+  }
+
+  /// La photo d'une recette supprimée ne sert plus.
+  @override
+  Future<void> supprimer(String id) async {
+    final r = parId(id);
+    await super.supprimer(id);
+    if (r != null && photo(id) != null) {
+      await definirPhoto(r, null);
+    }
   }
 
   List<Recette> get integrees => List.unmodifiable(_integrees);
@@ -215,15 +267,23 @@ class RecettesController extends CollectionController<Recette> {
   }
 
   /// Recettes réalisables avec le frigo (aliments en stock), les plus
-  /// complètes d'abord. Au moins un ingrédient doit être déjà là.
-  List<Suggestion> suggestions(Iterable<Aliment> frigo, {StyleRecette? style}) {
+  /// complètes d'abord. Au moins un ingrédient doit être déjà là. Celles qui
+  /// ne respectent pas les contraintes n'y sont que si
+  /// [sansContraintes] est vrai.
+  List<Suggestion> suggestions(
+    Iterable<Aliment> frigo, {
+    StyleRecette? style,
+    bool sansContraintes = false,
+  }) {
     final noms = [
       for (final a in frigo)
         if (a.enStock) a.nom,
     ];
     final liste = [
       for (final r in toutes)
-        if (style == null || r.styles.contains(style)) analyser(r, noms),
+        if ((style == null || r.styles.contains(style)) &&
+            (sansContraintes || convient(r)))
+          analyser(r, noms),
     ].where((s) => s.disponibles.isNotEmpty).toList();
     liste.sort((a, b) {
       final c = b.score.compareTo(a.score);

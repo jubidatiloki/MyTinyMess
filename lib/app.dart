@@ -8,6 +8,7 @@ import 'data/cles.dart';
 import 'data/depot.dart';
 import 'data/liens.dart';
 import 'data/partage_adresse.dart';
+import 'data/photos.dart';
 import 'data/recherche_isbn.dart';
 import 'data/recherche_produit.dart';
 import 'data/contacts.dart';
@@ -26,6 +27,7 @@ import 'state/annuaire_controller.dart';
 import 'state/bibliotheque_controller.dart';
 import 'state/categories_controller.dart';
 import 'state/cave_controller.dart';
+import 'state/contraintes_controller.dart';
 import 'state/cuisine.dart';
 import 'state/frigo_controller.dart';
 import 'state/bazar_controller.dart';
@@ -56,6 +58,7 @@ class MyTinyMessApp extends StatefulWidget {
     this.mettreAJourWidget,
     this.rechercheRecettes,
     this.chargerRecettesIntegrees,
+    this.choisirPhoto = choisirPhotoAppareil,
     this.ouvrirLien = ouvrirLienExterne,
     this.partager = partagerNatif,
     this.liensRecus,
@@ -104,6 +107,9 @@ class MyTinyMessApp extends StatefulWidget {
   /// Lecture du carnet intégré (par défaut : fichier de l'appli).
   final Future<List<Recette>> Function()? chargerRecettesIntegrees;
 
+  /// Photo d'une recette (galerie ou appareil photo).
+  final ChoisirPhoto choisirPhoto;
+
   /// Ouverture des liens de l'annuaire (téléphone, e-mail, site, carte).
   final OuvrirLien ouvrirLien;
 
@@ -129,6 +135,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
   late final CategoriesController _categories;
   late final FrigoController _frigo;
   late final BazarController _bazar;
+  late final ContraintesController _contraintes;
   late final RecettesController _recettes;
   late final CoursesController _courses;
   late final RepasController _repas;
@@ -169,8 +176,10 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       _categories.charger(),
       _frigo.charger(),
     ]).then((_) => _frigo.reprendreCategories());
+    _contraintes = ContraintesController(depot)..charger();
     _recettes = RecettesController(
       depot,
+      contraintes: _contraintes,
       chargerIntegrees: widget.chargerRecettesIntegrees,
     )..charger();
     _courses = CoursesController(depot)..charger();
@@ -194,6 +203,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       seances: _seances,
       bazar: _bazar,
       historique: _historique,
+      choisirPhoto: widget.choisirPhoto,
     );
     // Les anciennes zones de la cave deviennent des lieux une fois tout lu.
     Future.wait([
@@ -227,6 +237,8 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
         CategoriesController.cle: _categories.charger,
         RecettesController.cle: _recettes.charger,
         RecettesController.cleSuivi: _recettes.charger,
+        RecettesController.clePhotos: _recettes.chargerPhotos,
+        ContraintesController.cle: _contraintes.charger,
         CoursesController.cle: _courses.charger,
         RepasController.cle: _repas.charger,
         HabituelsController.cle: _habituels.charger,
@@ -292,6 +304,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       _categories.charger(),
       _frigo.charger(),
       _bazar.charger(),
+      _contraintes.charger(),
       _recettes.charger(),
       _courses.charger(),
       _repas.charger(),
@@ -318,6 +331,7 @@ class _MyTinyMessAppState extends State<MyTinyMessApp> {
       _frigo,
       _bazar,
       _recettes,
+      _contraintes,
       _courses,
       _repas,
       _habituels,

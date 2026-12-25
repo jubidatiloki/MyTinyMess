@@ -22,7 +22,8 @@ import '../widgets/communs.dart';
 import '../widgets/lieux.dart';
 import '../widgets/page.dart';
 
-/// « Vue d'ensemble » : une tuile par collection avec son compteur, une
+/// « Vue d'ensemble » : les pense-bêtes épinglés tout en haut, une
+/// tuile par collection avec son compteur, une
 /// alerte pour les aliments à consommer vite, puis tous les emplacements
 /// avec ce qu'ils contiennent.
 class TableauDeBordScreen extends StatelessWidget {
@@ -117,6 +118,34 @@ class TableauDeBordScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (penseBetes.epingles.isNotEmpty) ...[
+                  const TitreSection('Pense-bêtes épinglés'),
+                  CarteGroupe(
+                    key: const Key('carte-pense-betes'),
+                    enfants: [
+                      for (final n in penseBetes.epingles)
+                        ListTile(
+                          key: Key('epingle-${n.id}'),
+                          leading: IconeCarree(
+                            iconePenseBete(n.type),
+                            couleur: couleurPenseBete(n.type),
+                          ),
+                          title: Text(n.nom),
+                          subtitle: n.resume.isEmpty
+                              ? null
+                              : Text(
+                                  n.resume,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () =>
+                              PenseBeteScreen.ouvrir(context, penseBetes, n),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 _tuiles(),
                 if (aSurveiller > 0) ...[
                   const SizedBox(height: 16),
@@ -189,33 +218,6 @@ class TableauDeBordScreen extends StatelessWidget {
                 ],
                 const TitreSection('Aujourd\'hui'),
                 _aujourdhui(context),
-                if (penseBetes.epingles.isNotEmpty) ...[
-                  const TitreSection('Pense-bêtes épinglés'),
-                  CarteGroupe(
-                    key: const Key('carte-pense-betes'),
-                    enfants: [
-                      for (final n in penseBetes.epingles)
-                        ListTile(
-                          key: Key('epingle-${n.id}'),
-                          leading: IconeCarree(
-                            iconePenseBete(n.type),
-                            couleur: couleurPenseBete(n.type),
-                          ),
-                          title: Text(n.nom),
-                          subtitle: n.resume.isEmpty
-                              ? null
-                              : Text(
-                                  n.resume,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () =>
-                              PenseBeteScreen.ouvrir(context, penseBetes, n),
-                        ),
-                    ],
-                  ),
-                ],
                 if (lieux.elements.isEmpty) ...[
                   const TitreSection('Emplacements'),
                   _aucunEmplacement(),
@@ -254,7 +256,9 @@ class TableauDeBordScreen extends StatelessWidget {
             evenements.isEmpty
                 ? 'Aucun événement'
                 : evenements
-                      .map((e) => [?e.heure, e.titre].join(' · '))
+                      .map(
+                        (e) => [?e.heureLe(jour), e.titreLe(jour)].join(' · '),
+                      )
                       .join('\n'),
           ),
           subtitle: Text(jourEnLettres(jour)),

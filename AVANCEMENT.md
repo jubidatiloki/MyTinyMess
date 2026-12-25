@@ -1,21 +1,24 @@
 # My Tiny Mess — avancement et reprise du projet
 
-Mis à jour le 24/12/2026. À lire en premier pour reprendre le projet, surtout depuis un autre PC.
+Mis à jour le 25/12/2026. À lire en premier pour reprendre le projet, surtout depuis un autre PC.
 Le détail technique est dans `CLAUDE.md` (lu automatiquement par Claude Code), la présentation de l'application dans `README.md`.
 
 ## 1. Où on en est
 
-- **Version actuelle : 0.33.0** (`0.33.0+37` dans `pubspec.yaml`), publiée partout le 22/12/2026 :
+- **Version en préparation : 0.34.0** (`0.34.0+38` dans `pubspec.yaml`), sur GitHub (code), pas encore publiée.
+- **Dernière version publiée : 0.33.0**, partout le 22/12/2026 :
   - code : https://github.com/jubidatiloki/MyTinyMess, branche `main` ;
   - Android et ordinateur : https://github.com/jubidatiloki/MyTinyMess/releases ;
   - iPhone et navigateur : https://my-tiny-mess-app.web.app.
-- 251 tests, tous verts à la dernière livraison.
-- **Aucun développement en cours** : tout ce qui a été demandé est fait et publié.
+- 274 tests, tous verts.
+- Reste à faire pour la 0.34.0 : la publier. Ce PC n'a pas encore les outils nécessaires (au 25/12/2026, voir §2 b et f) : Node.js et Firebase CLI pour le site, Android Studio et JDK 17 pour l'APK (jamais encore construit avec le composant photo), `gh` pour la release GitHub.
 
 ### À essayer sur de vrais téléphones
 Vérifié par les tests ou dans le navigateur du PC, mais pas sur téléphone :
 - [ ] la fenêtre « Application mise à jour » après une mise à jour (Android et iPhone) : elle doit apparaître une seule fois ;
-- [ ] le scan à la suite de plusieurs livres ou bouteilles avec l'appareil photo.
+- [ ] le scan à la suite de plusieurs livres ou bouteilles avec l'appareil photo ;
+- [ ] (0.34.0) prendre une photo de recette avec l'appareil photo et en choisir une dans la galerie ;
+- [ ] (0.34.0) recevoir plusieurs rappels pour un même rendez-vous (Android).
 
 ## 2. Reprendre sur un autre PC
 
@@ -125,11 +128,13 @@ Services en ligne :
 - [x] Rappels et widget Android
 - [x] Version web installable sur iPhone (sans notifications ni widget)
 - [x] Fenêtre des nouveautés après une mise à jour
+- [x] Contraintes alimentaires et photos des recettes, événements sur plusieurs jours, rappels multiples (0.34.0, à publier)
 
 ## 5. Journal des dernières versions
 
 | Version | Contenu | Publication |
 |---|---|---|
+| 0.34.0 | Plusieurs rappels, événements sur plusieurs jours, contraintes alimentaires, photos des recettes, pense-bêtes épinglés en haut | pas encore publiée |
 | 0.33.0 | Fenêtre des nouveautés au lancement, seulement après une mise à jour | GitHub et site, 22/12/2026 |
 | 0.32.0 | Bibliothèque : tri par tome et regroupement des sagas | incluse dans la 0.33.0 (pas de release séparée) |
 | 0.31.0 | Objets dans les courses, scan à la suite, pense-bêtes, deux dernières courses | GitHub et site, 22/12/2026 |
@@ -139,5 +144,5 @@ L'historique complet est dans `lib/data/changelog.dart` et dans l'écran « Nouv
 
 ## 6. Prochaines étapes
 
-Aucune demande en attente. Noter ici les nouvelles idées au fur et à mesure :
-- [ ] …
+Noter ici les nouvelles idées au fur et à mesure :
+- [ ] Vraies photos pour les 72 recettes du carnet fourni (pour l'instant : un dessin par type de plat)

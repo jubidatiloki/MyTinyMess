@@ -128,6 +128,10 @@ void main() {
       choisir: () async => fichier,
     );
     await ouvrirMenu(tester, 'preferences');
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('exporter-donnees')),
+      200,
+    );
     await toucher(tester, find.byKey(const Key('exporter-donnees')));
     expect(nomFichier, startsWith('my_tiny_mess_'));
     await toucher(tester, find.text('OK'));

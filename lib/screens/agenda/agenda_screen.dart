@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
@@ -12,9 +13,12 @@ import '../../theme.dart';
 import '../../widgets/communs.dart';
 import '../../widgets/page.dart';
 import '../repas/actions_repas.dart';
+import '../repas/contraintes_screen.dart';
+import '../repas/photo_recette.dart';
 import '../repas/recette_detail_screen.dart';
 import '../repas/recettes_screen.dart';
 import 'calendrier.dart';
+import 'champ_rappels.dart';
 import 'recap_menu_screen.dart';
 
 /// Icône et couleur de chaque sorte d'événement.
@@ -501,7 +505,7 @@ class _Jour extends StatelessWidget {
                           color: couleurTypeEvenement(e.type),
                         ),
                   title: Text(
-                    e.titre,
+                    e.titreLe(jour),
                     style: e.faitLe(jour)
                         ? TextStyle(
                             decoration: TextDecoration.lineThrough,
@@ -518,7 +522,7 @@ class _Jour extends StatelessWidget {
                     ].join(' · '),
                   ),
                   trailing: Text(
-                    e.heure ??
+                    e.heureLe(jour) ??
                         (e.type == TypeEvenement.aFaire ? '' : 'Journée'),
                   ),
                   onTap: () => editerEvenement(context, cuisine, evenement: e),
@@ -682,7 +686,11 @@ class _ChoixRepasScreenState extends State<_ChoixRepasScreen> {
   Widget build(BuildContext context) {
     final c = widget.cuisine;
     final suggestions = c.recettes.suggestions(c.frigo.elements).take(5);
-    final carnet = c.recettes.rechercher(texte: _texte);
+    // Une recette écartée par les contraintes reste trouvable par son nom.
+    final carnet = [
+      for (final r in c.recettes.rechercher(texte: _texte))
+        if (_texte.trim().isNotEmpty || c.recettes.convient(r)) r,
+    ];
     return Scaffold(
       appBar: AppBar(
         title: TitreLong(widget.titre),
@@ -722,7 +730,10 @@ class _ChoixRepasScreenState extends State<_ChoixRepasScreen> {
             const TitreSection('Avec ce qu\'il y a dans le frigo'),
             for (final s in suggestions)
               CarteLigne(
-                leading: const IconeCarree(Icons.restaurant_menu),
+                leading: VignetteRecette(
+                  recettes: c.recettes,
+                  recette: s.recette,
+                ),
                 title: Text(s.recette.nom),
                 subtitle: Text(resumeSuggestion(s)),
                 onTap: () =>
@@ -737,8 +748,12 @@ class _ChoixRepasScreenState extends State<_ChoixRepasScreen> {
           for (final r in carnet)
             CarteLigne(
               key: Key('choix-recette-${r.id}'),
-              leading: const IconeCarree(Icons.menu_book_outlined),
+              leading: VignetteRecette(recettes: c.recettes, recette: r),
               title: Text(r.nom),
+              subtitle: switch (resumeConflits(c.recettes.conflits(r))) {
+                null => null,
+                final t => Text(t),
+              },
               onTap: () => Navigator.pop(context, _ChoixRepas(recette: r)),
             ),
         ],
@@ -792,6 +807,71 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
       widget.evenement?.repetition ?? Repetition.aucune;
   late bool _sansDate = widget.evenement?.sansDate ?? false;
 
+  /// Dernier jour (null : un seul jour).
+  late DateTime? _dateFin = (widget.evenement?.nombreJours ?? 1) > 1
+      ? widget.evenement!.dateFin
+      : null;
+  late List<int> _rappels =
+      widget.evenement?.rappelsEffectifs ??
+      (_heure == null ? const [] : Evenement.rappelsHabituels);
+
+  /// « Sur plusieurs jours » : pas pour une chose à faire.
+  bool get _plusieursJours => _dateFin != null && _type != TypeEvenement.aFaire;
+
+  /// Rappels à enregistrer : null pour ceux qui sont mis d'office.
+  List<int>? get _rappelsChoisis =>
+      listEquals(
+        _rappels,
+        _heure == null ? const [] : Evenement.rappelsHabituels,
+      )
+      ? null
+      : _rappels;
+
+  /// Change l'heure (null : toute la journée). Les rappels ne se comptent
+  /// pas pareil avec et sans heure : « la veille » reste la veille, les
+  /// autres gardent leur moment, et le rappel habituel apparaît avec l'heure.
+  void _changerHeure(String? heure) => setState(() {
+    final avant = _heure;
+    _heure = heure;
+    if ((avant == null) == (heure == null)) {
+      return;
+    }
+    final debut = Evenement(
+      id: '',
+      titre: '',
+      date: _date,
+      heure: heure ?? avant,
+    ).debutLe(_date);
+    final ecart = debut == null
+        ? 0
+        : debut.hour * 60 + debut.minute - Evenement.minuteMatin;
+    final gardes = <int>{
+      for (final r in _rappels)
+        if (r > 0 && r % Evenement.minutesParJour == 0)
+          r
+        else if (heure != null && r + ecart >= 0)
+          r + ecart,
+    }.toList()..sort();
+    _rappels = heure != null && gardes.isEmpty
+        ? Evenement.rappelsHabituels
+        : gardes;
+  });
+
+  /// Change le premier jour ; la durée reste la même.
+  void _changerDate(DateTime d) => setState(() {
+    final fin = _dateFin;
+    if (fin != null) {
+      final duree = Evenement(
+        id: '',
+        titre: '',
+        date: _date,
+        dateFin: fin,
+      ).nombreJours;
+      _dateFin = plusJours(d, duree - 1);
+    }
+    _date = d;
+  });
+
   /// « Sans date » : seulement pour une chose à faire.
   bool get _vraimentSansDate => _sansDate && _type == TypeEvenement.aFaire;
   String? _erreur;
@@ -820,6 +900,8 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
         repetition: _vraimentSansDate ? Repetition.aucune : _repetition,
         sansDate: _vraimentSansDate,
         faits: widget.evenement?.faits ?? const {},
+        dateFin: _plusieursJours ? _dateFin : null,
+        rappels: _vraimentSansDate ? null : _rappelsChoisis,
       ),
     );
     if (mounted) {
@@ -913,7 +995,9 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
               _BoutonChamp(
                 key: const Key('date-evenement'),
                 icone: Icons.event_outlined,
-                texte: jourEnLettres(_date),
+                texte: _plusieursJours
+                    ? 'Du ${jourEnLettres(_date)}'
+                    : jourEnLettres(_date),
                 onPressed: () async {
                   final d = await showDatePicker(
                     context: context,
@@ -922,11 +1006,40 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
                     lastDate: DateTime(_date.year + 5),
                   );
                   if (d != null) {
-                    setState(() => _date = d);
+                    _changerDate(d);
                   }
                 },
               ),
-              const SizedBox(height: 8),
+              if (_plusieursJours) ...[
+                const SizedBox(height: 8),
+                _BoutonChamp(
+                  key: const Key('date-fin-evenement'),
+                  icone: Icons.event_available_outlined,
+                  texte: 'Au ${jourEnLettres(_dateFin!)}',
+                  onPressed: () async {
+                    final d = await showDatePicker(
+                      context: context,
+                      initialDate: _dateFin!,
+                      firstDate: plusJours(_date, 1),
+                      lastDate: DateTime(_date.year + 2),
+                    );
+                    if (d != null) {
+                      setState(() => _dateFin = d);
+                    }
+                  },
+                ),
+              ],
+              if (_type != TypeEvenement.aFaire)
+                SwitchListTile(
+                  key: const Key('plusieurs-jours'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Sur plusieurs jours'),
+                  value: _plusieursJours,
+                  onChanged: (v) =>
+                      setState(() => _dateFin = v ? plusJours(_date, 1) : null),
+                )
+              else
+                const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
@@ -948,11 +1061,7 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
                               : TimeOfDay.fromDateTime(debut),
                         );
                         if (t != null) {
-                          setState(
-                            () => _heure =
-                                '${t.hour.toString().padLeft(2, '0')}:'
-                                '${t.minute.toString().padLeft(2, '0')}',
-                          );
+                          _changerHeure(heureEnTexte(t));
                         }
                       },
                     ),
@@ -961,7 +1070,7 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
                     IconButton(
                       tooltip: 'Toute la journée',
                       icon: const Icon(Icons.close),
-                      onPressed: () => setState(() => _heure = null),
+                      onPressed: () => _changerHeure(null),
                     ),
                 ],
               ),
@@ -980,6 +1089,12 @@ class _DialogueEvenementState extends State<_DialogueEvenement> {
                 ],
                 onChanged: (r) =>
                     setState(() => _repetition = r ?? _repetition),
+              ),
+              const SizedBox(height: 12),
+              ChampRappels(
+                rappels: _rappels,
+                avecHeure: _heure != null,
+                onChanged: (r) => setState(() => _rappels = r),
               ),
             ],
             const SizedBox(height: 12),

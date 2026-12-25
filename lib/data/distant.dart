@@ -79,6 +79,28 @@ Map<String, Object?> champsModifies(
   return resultat;
 }
 
+/// Écritures en ligne regroupées en lots : au plus [nombre] éléments et
+/// [taille] caractères chacun (Firestore refuse un envoi de plus de 10 Mo,
+/// vite atteint avec des photos).
+List<List<Map<String, dynamic>>> enLots(
+  List<Map<String, dynamic>> elements, {
+  int nombre = 400,
+  int taille = 4000000,
+}) {
+  final lots = <List<Map<String, dynamic>>>[];
+  var poids = 0;
+  for (final e in elements) {
+    final t = jsonEncode(e).length;
+    if (lots.isEmpty || lots.last.length >= nombre || poids + t > taille) {
+      lots.add([]);
+      poids = 0;
+    }
+    lots.last.add(e);
+    poids += t;
+  }
+  return lots;
+}
+
 /// Texte JSON indépendant de l'ordre des champs (pour comparer).
 String jsonCanonique(Object? v) => jsonEncode(_trier(v));
 

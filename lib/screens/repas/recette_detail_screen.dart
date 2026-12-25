@@ -7,7 +7,9 @@ import '../../theme.dart';
 import '../../widgets/communs.dart';
 import '../../widgets/page.dart';
 import 'actions_repas.dart';
+import 'contraintes_screen.dart';
 import 'formulaire_recette_screen.dart';
+import 'photo_recette.dart';
 
 /// Fiche d'une recette : ingrédients (présents ou non dans le frigo),
 /// préparation, et actions (prévoir, courses, ajouter au carnet).
@@ -81,6 +83,8 @@ class _RecetteDetailScreenState extends State<RecetteDetailScreen> {
         ];
         final s = cuisine.recettes.analyser(r, noms);
         final vins = cuisine.cave?.accordsPour(r) ?? const [];
+        final conflits = cuisine.recettes.conflits(r);
+        final photo = cuisine.recettes.photo(r.id);
         final suivi = cuisine.recettes.suivi(recette.id);
         final personnes = _personnes ?? r.personnes;
         final facteur = r.personnes == null || personnes == null
@@ -116,6 +120,7 @@ class _RecetteDetailScreenState extends State<RecetteDetailScreen> {
                     MaterialPageRoute<void>(
                       builder: (_) => FormulaireRecetteScreen(
                         recettes: cuisine.recettes,
+                        choisirPhoto: cuisine.choisirPhoto,
                         recette: r,
                       ),
                     ),
@@ -138,6 +143,42 @@ class _RecetteDetailScreenState extends State<RecetteDetailScreen> {
           body: ListView(
             padding: margesCentrees(context),
             children: [
+              GrandePhotoRecette(
+                recette: r,
+                octets: photo,
+                onModifier: r.source == SourceRecette.enLigne
+                    ? null
+                    : () => demanderPhoto(
+                        context,
+                        choisir: cuisine.choisirPhoto,
+                        dejaPhoto: photo != null,
+                        onPhoto: (o) => cuisine.recettes.definirPhoto(r, o),
+                      ),
+              ),
+              const SizedBox(height: 12),
+              if (conflits.isNotEmpty) ...[
+                Card(
+                  key: const Key('recette-interdite'),
+                  child: ListTile(
+                    leading: const IconeCarree(
+                      Icons.warning_amber_rounded,
+                      couleur: Color(0xFFE5A23A),
+                    ),
+                    title: const Text('Ne respecte pas vos contraintes'),
+                    subtitle: Text(
+                      [
+                        for (final c in conflits)
+                          '${c.contrainte.libelle} : '
+                              '${c.ingredients.join(', ')}',
+                      ].join('\n'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () =>
+                        ContraintesScreen.ouvrir(context, cuisine.recettes),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

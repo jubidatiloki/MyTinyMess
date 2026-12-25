@@ -39,16 +39,18 @@ class DistantFirestore implements Distant {
     List<Map<String, dynamic>> ecrits = const [],
     List<String> supprimes = const [],
   }) async {
-    // Lots de 400 opérations (limite Firestore : 500 par lot).
-    final operations = <void Function(WriteBatch)>[
-      for (final e in ecrits)
-        (b) => b.set(_collection(cle).doc('${e['id']}'), e),
-      for (final id in supprimes) (b) => b.delete(_collection(cle).doc(id)),
-    ];
-    for (var i = 0; i < operations.length; i += 400) {
+    for (final elements in enLots(ecrits)) {
       final lot = _base.batch();
-      for (final o in operations.skip(i).take(400)) {
-        o(lot);
+      for (final e in elements) {
+        lot.set(_collection(cle).doc('${e['id']}'), e);
+      }
+      await lot.commit();
+    }
+    // Lots de 400 suppressions (limite Firestore : 500 opérations par lot).
+    for (var i = 0; i < supprimes.length; i += 400) {
+      final lot = _base.batch();
+      for (final id in supprimes.skip(i).take(400)) {
+        lot.delete(_collection(cle).doc(id));
       }
       await lot.commit();
     }

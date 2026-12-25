@@ -6,7 +6,9 @@ import '../../theme.dart';
 import '../../widgets/communs.dart';
 import '../../widgets/page.dart';
 import 'batch_cooking_screen.dart';
+import 'contraintes_screen.dart';
 import 'formulaire_recette_screen.dart';
+import 'photo_recette.dart';
 import 'recette_detail_screen.dart';
 
 /// « 1 recette », « 12 recettes ».
@@ -35,8 +37,14 @@ class _RecettesScreenState extends State<RecettesScreen>
   StyleRecette? _styleCarnet;
   String _texteCarnet = '';
 
-  /// Nombre de résultats de la recherche en ligne (null = pas de recherche).
-  final _resultatsEnLigne = ValueNotifier<int?>(null);
+  /// Montre aussi les recettes qui ne respectent pas les contraintes.
+  bool _masqueesVisibles = false;
+
+  bool _visible(Recette r) =>
+      _masqueesVisibles || widget.cuisine.recettes.convient(r);
+
+  /// Résultats de la recherche en ligne (null = pas de recherche).
+  final _resultatsEnLigne = ValueNotifier<List<Recette>?>(null);
 
   @override
   void dispose() {
@@ -52,7 +60,11 @@ class _RecettesScreenState extends State<RecettesScreen>
         return [
           _nombre(
             c.recettes
-                .suggestions(c.frigo.elements, style: _stylePropositions)
+                .suggestions(
+                  c.frigo.elements,
+                  style: _stylePropositions,
+                  sansContraintes: _masqueesVisibles,
+                )
                 .length,
             'proposition',
           ),
@@ -62,7 +74,10 @@ class _RecettesScreenState extends State<RecettesScreen>
         final texte = _texteCarnet.trim();
         return [
           _nombre(
-            c.recettes.rechercher(texte: texte, style: _styleCarnet).length,
+            c.recettes
+                .rechercher(texte: texte, style: _styleCarnet)
+                .where(_visible)
+                .length,
             'recette',
           ),
           ?_styleCarnet?.libelle,
@@ -72,7 +87,7 @@ class _RecettesScreenState extends State<RecettesScreen>
         final n = _resultatsEnLigne.value;
         return n == null
             ? 'Recherche en ligne (en anglais)'
-            : _nombre(n, 'résultat');
+            : _nombre(n.where(_visible).length, 'résultat');
     }
   }
 
@@ -113,7 +128,10 @@ class _RecettesScreenState extends State<RecettesScreen>
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute<void>(
-            builder: (_) => FormulaireRecetteScreen(recettes: cuisine.recettes),
+            builder: (_) => FormulaireRecetteScreen(
+              recettes: cuisine.recettes,
+              choisirPhoto: cuisine.choisirPhoto,
+            ),
           ),
         ),
       ),
@@ -127,6 +145,12 @@ class _RecettesScreenState extends State<RecettesScreen>
               if (cuisine.enLigne != null) const Tab(text: 'En ligne'),
             ],
           ),
+          if (cuisine.recettes.contraintes != null)
+            BandeauContraintes(
+              recettes: cuisine.recettes,
+              masqueesVisibles: _masqueesVisibles,
+              onMasquees: (v) => setState(() => _masqueesVisibles = v),
+            ),
           Expanded(
             child: TabBarView(
               controller: _onglets,
@@ -134,19 +158,22 @@ class _RecettesScreenState extends State<RecettesScreen>
                 _Propositions(
                   cuisine: cuisine,
                   style: _stylePropositions,
+                  masqueesVisibles: _masqueesVisibles,
                   onStyle: (s) => setState(() => _stylePropositions = s),
                 ),
                 _Carnet(
                   cuisine: cuisine,
                   style: _styleCarnet,
                   texte: _texteCarnet,
+                  visible: _visible,
                   onStyle: (s) => setState(() => _styleCarnet = s),
                   onTexte: (t) => setState(() => _texteCarnet = t),
                 ),
                 if (cuisine.enLigne != null)
                   _EnLigne(
                     cuisine: cuisine,
-                    onResultats: (n) => _resultatsEnLigne.value = n,
+                    visible: _visible,
+                    onResultats: (r) => _resultatsEnLigne.value = r,
                   ),
               ],
             ),
@@ -206,11 +233,13 @@ class _Propositions extends StatelessWidget {
   const _Propositions({
     required this.cuisine,
     required this.style,
+    required this.masqueesVisibles,
     required this.onStyle,
   });
 
   final Cuisine cuisine;
   final StyleRecette? style;
+  final bool masqueesVisibles;
   final ValueChanged<StyleRecette?> onStyle;
 
   @override
@@ -220,7 +249,11 @@ class _Propositions extends StatelessWidget {
     return ListenableBuilder(
       listenable: c.tout,
       builder: (context, _) {
-        final liste = c.recettes.suggestions(c.frigo.elements, style: style);
+        final liste = c.recettes.suggestions(
+          c.frigo.elements,
+          style: style,
+          sansContraintes: masqueesVisibles,
+        );
         return Column(
           children: [
             const SizedBox(height: 8),
@@ -233,7 +266,7 @@ class _Propositions extends StatelessWidget {
                           ? 'Le frigo est vide : ajoutez des aliments pour '
                                 'recevoir des idées de repas.'
                           : 'Aucune recette ne correspond au contenu du '
-                                'frigo pour ce style.',
+                                'frigo pour ce style ou ces contraintes.',
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
@@ -242,21 +275,40 @@ class _Propositions extends StatelessWidget {
                         final s = liste[i];
                         return CarteLigne(
                           key: Key('suggestion-${s.recette.id}'),
+                          // Photo entourée de la part d'ingrédients présents.
                           leading: SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: CircularProgressIndicator(
-                              value: s.score,
-                              strokeWidth: 4,
-                              color: s.complete
-                                  ? vertOdv
-                                  : const Color(0xFFE5A23A),
-                              backgroundColor: p.champ,
+                            width: 48,
+                            height: 48,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.all(4),
+                                  child: ClipOval(
+                                    child: ImageRecette(
+                                      recette: s.recette,
+                                      octets: c.recettes.photo(s.recette.id),
+                                      petite: true,
+                                    ),
+                                  ),
+                                ),
+                                CircularProgressIndicator(
+                                  value: s.score,
+                                  strokeWidth: 4,
+                                  color: s.complete
+                                      ? vertOdv
+                                      : const Color(0xFFE5A23A),
+                                  backgroundColor: p.champ,
+                                ),
+                              ],
                             ),
                           ),
                           title: Text(s.recette.nom),
                           subtitle: Text(
-                            resumeSuggestion(s),
+                            [
+                              resumeSuggestion(s),
+                              ?resumeConflits(c.recettes.conflits(s.recette)),
+                            ].join('\n'),
                             style: TextStyle(
                               color: s.complete ? p.accentDoux : null,
                             ),
@@ -281,12 +333,14 @@ class _Carnet extends StatelessWidget {
     required this.cuisine,
     required this.style,
     required this.texte,
+    required this.visible,
     required this.onStyle,
     required this.onTexte,
   });
 
   final Cuisine cuisine;
   final String texte;
+  final bool Function(Recette) visible;
   final StyleRecette? style;
   final ValueChanged<StyleRecette?> onStyle;
   final ValueChanged<String> onTexte;
@@ -304,7 +358,10 @@ class _Carnet extends StatelessWidget {
           child: ListenableBuilder(
             listenable: c.recettes,
             builder: (context, _) {
-              final liste = c.recettes.rechercher(texte: texte, style: style);
+              final liste = c.recettes
+                  .rechercher(texte: texte, style: style)
+                  .where(visible)
+                  .toList();
               return ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
                 itemCount: liste.length,
@@ -312,9 +369,7 @@ class _Carnet extends StatelessWidget {
                   final r = liste[i];
                   return CarteLigne(
                     key: Key('recette-${r.id}'),
-                    leading: IconeCarree(
-                      r.modifiable ? Icons.edit_note : Icons.menu_book_outlined,
-                    ),
+                    leading: VignetteRecette(recettes: c.recettes, recette: r),
                     title: Text(r.nom),
                     trailing: c.recettes.estFavorite(r.id)
                         ? const Icon(
@@ -330,6 +385,7 @@ class _Carnet extends StatelessWidget {
                           'Faite ${c.recettes.suivi(r.id).fois} fois',
                         ...r.styles.map((s) => s.libelle),
                         if (r.minutes != null) '${r.minutes} min',
+                        ?resumeConflits(c.recettes.conflits(r)),
                       ].join(' · '),
                     ),
                     onTap: () => ouvrirRecette(context, c, r),
@@ -345,10 +401,15 @@ class _Carnet extends StatelessWidget {
 }
 
 class _EnLigne extends StatefulWidget {
-  const _EnLigne({required this.cuisine, required this.onResultats});
+  const _EnLigne({
+    required this.cuisine,
+    required this.visible,
+    required this.onResultats,
+  });
 
   final Cuisine cuisine;
-  final ValueChanged<int?> onResultats;
+  final bool Function(Recette) visible;
+  final ValueChanged<List<Recette>?> onResultats;
 
   @override
   State<_EnLigne> createState() => _EnLigneState();
@@ -383,7 +444,7 @@ class _EnLigneState extends State<_EnLigne> with AutomaticKeepAliveClientMixin {
       final r = await widget.cuisine.enLigne!.chercher(t);
       if (mounted) {
         setState(() => _resultats = r);
-        widget.onResultats(r.length);
+        widget.onResultats(r);
       }
     } catch (_) {
       if (mounted) {
@@ -400,7 +461,15 @@ class _EnLigneState extends State<_EnLigne> with AutomaticKeepAliveClientMixin {
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final r = _resultats;
+    return ListenableBuilder(
+      listenable: widget.cuisine.recettes,
+      builder: (context, _) => _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
+    final trouvees = _resultats;
+    final r = trouvees?.where(widget.visible).toList();
     return Column(
       children: [
         Padding(
@@ -436,17 +505,27 @@ class _EnLigneState extends State<_EnLigne> with AutomaticKeepAliveClientMixin {
                   message: 'Cherchez un plat ou un ingrédient en anglais.',
                 )
               : r.isEmpty
-              ? const ListeVide(
+              ? ListeVide(
                   icone: Icons.search_off,
-                  message: 'Aucune recette trouvée.',
+                  message: trouvees!.isEmpty
+                      ? 'Aucune recette trouvée.'
+                      : 'Aucune recette trouvée ne respecte vos contraintes.',
                 )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
                   itemCount: r.length,
                   itemBuilder: (context, i) => CarteLigne(
-                    leading: const IconeCarree(Icons.public),
+                    leading: VignetteRecette(
+                      recettes: widget.cuisine.recettes,
+                      recette: r[i],
+                    ),
                     title: Text(r[i].nom),
-                    subtitle: Text('${r[i].ingredients.length} ingrédients'),
+                    subtitle: Text(
+                      [
+                        '${r[i].ingredients.length} ingrédients',
+                        ?resumeConflits(widget.cuisine.recettes.conflits(r[i])),
+                      ].join(' · '),
+                    ),
                     onTap: () => ouvrirRecette(context, widget.cuisine, r[i]),
                   ),
                 ),

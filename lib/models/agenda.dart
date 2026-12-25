@@ -68,6 +68,8 @@ class Evenement {
     this.repetition = Repetition.aucune,
     this.sansDate = false,
     this.faits = const {},
+    this.dateFin,
+    this.rappels,
   });
 
   final String id;
@@ -86,6 +88,74 @@ class Evenement {
   /// Jours où une chose à faire répétée a été faite.
   final Set<DateTime> faits;
 
+  /// Dernier jour, pour un événement sur plusieurs jours (week-end au
+  /// ski…) ; null : un seul jour.
+  final DateTime? dateFin;
+
+  /// Rappels, en minutes avant le début ; sans [heure], en minutes avant
+  /// [minuteMatin] (8 h) le premier jour : 1440 = la veille à 8 h, 810 = la
+  /// veille à 18 h 30, -60 = le jour même à 9 h. Null : le rappel habituel,
+  /// 30 minutes avant un événement qui a une heure (sinon aucun).
+  final List<int>? rappels;
+
+  static const rappelsHabituels = [30];
+  static const minutesParJour = 24 * 60;
+
+  /// Repère des rappels d'un événement sans heure : 8 h.
+  static const minuteMatin = 8 * 60;
+
+  /// Rappels à programmer.
+  List<int> get rappelsEffectifs =>
+      rappels ?? (heure == null ? const [] : rappelsHabituels);
+
+  /// Nombre de jours d'une occurrence (au moins 1).
+  int get nombreJours {
+    final f = dateFin;
+    if (f == null || sansDate) {
+      return 1;
+    }
+    final ecart = _ecartJours(date, f);
+    return ecart < 0 ? 1 : ecart + 1;
+  }
+
+  // Écart en jours calculé en UTC (pas de changement d'heure).
+  static int _ecartJours(DateTime a, DateTime b) => DateTime.utc(
+    b.year,
+    b.month,
+    b.day,
+  ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+
+  /// Premier jour de l'occurrence en cours ce jour-là (null : aucune).
+  DateTime? debutOccurrence(DateTime jour) {
+    for (var n = 0; n < nombreJours; n++) {
+      final d = DateTime(jour.year, jour.month, jour.day - n);
+      if (commenceLe(d)) {
+        return d;
+      }
+    }
+    return null;
+  }
+
+  /// L'événement a-t-il lieu ce jour-là (répétitions et jours suivants
+  /// compris) ?
+  bool tombeLe(DateTime jour) => debutOccurrence(jour) != null;
+
+  /// Rang du jour dans un événement de plusieurs jours : 2 pour « jour 2
+  /// sur 3 » (null : un seul jour, ou pas ce jour-là).
+  int? rangLe(DateTime jour) {
+    final d = nombreJours == 1 ? null : debutOccurrence(jour);
+    return d == null ? null : _ecartJours(d, jour) + 1;
+  }
+
+  /// Heure ce jour-là : seulement le premier jour.
+  String? heureLe(DateTime jour) => commenceLe(jour) ? heure : null;
+
+  /// « Week-end au ski (jour 2/3) » ; le titre seul sur un jour.
+  String titreLe(DateTime jour) {
+    final rang = rangLe(jour);
+    return rang == null ? titre : '$titre (jour $rang/$nombreJours)';
+  }
+
   /// Début ce jour-là d'après [heure] « 14:30 » (null sans heure lisible).
   DateTime? debutLe(DateTime jour) {
     final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(heure ?? '');
@@ -101,8 +171,8 @@ class Evenement {
     );
   }
 
-  /// L'événement a-t-il lieu ce jour-là (répétitions comprises) ?
-  bool tombeLe(DateTime jour) {
+  /// L'événement commence-t-il ce jour-là (répétitions comprises) ?
+  bool commenceLe(DateTime jour) {
     if (sansDate) {
       return false;
     }
@@ -118,13 +188,7 @@ class Evenement {
       case Repetition.aucune:
         return false;
       case Repetition.semaine:
-        // Écart en jours calculé en UTC (pas de changement d'heure).
-        final ecart = DateTime.utc(
-          j.year,
-          j.month,
-          j.day,
-        ).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
-        return ecart % 7 == 0;
+        return _ecartJours(d, j) % 7 == 0;
       case Repetition.mois:
         // Le 31 tombe le dernier jour des mois plus courts.
         final dernier = DateTime(j.year, j.month + 1, 0).day;
@@ -160,6 +224,8 @@ class Evenement {
     if (sansDate) 'sansDate': true,
     if (faits.isNotEmpty)
       'faits': [for (final f in faits) jourDe(f).toIso8601String()],
+    if (dateFin != null) 'dateFin': jourDe(dateFin!).toIso8601String(),
+    'rappels': ?rappels,
   };
 
   /// Coche ou décoche ([jour] : l'occurrence d'une chose à faire répétée).
@@ -180,6 +246,8 @@ class Evenement {
       repetition: repetition,
       sansDate: sansDate,
       faits: nouveaux,
+      dateFin: dateFin,
+      rappels: rappels,
     );
   }
 
@@ -204,6 +272,11 @@ class Evenement {
       for (final f in (json['faits'] as List?) ?? const [])
         ?DateTime.tryParse(f as String),
     },
+    dateFin: DateTime.tryParse(json['dateFin'] as String? ?? ''),
+    rappels: (json['rappels'] as List?)
+        ?.whereType<num>()
+        .map((r) => r.toInt())
+        .toList(),
   );
 }
 

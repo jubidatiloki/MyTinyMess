@@ -308,6 +308,7 @@ class _RacineScreenState extends State<RacineScreen> {
       cave: widget.cave,
       categories: widget.categories,
       frigo: widget.frigo,
+      recettes: widget.cuisine.recettes,
       synchro: widget.synchro,
       ouvrirLien: widget.ouvrirLien,
       sauvegarde: widget.sauvegarde,
