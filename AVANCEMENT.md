@@ -5,13 +5,12 @@ Le détail technique est dans `CLAUDE.md` (lu automatiquement par Claude Code), 
 
 ## 1. Où on en est
 
-- **Version en préparation : 0.34.0** (`0.34.0+38` dans `pubspec.yaml`), sur GitHub (code), pas encore publiée.
-- **Dernière version publiée : 0.33.0**, partout le 22/12/2026 :
+- **Version actuelle : 0.34.0** (`0.34.0+38` dans `pubspec.yaml`), publiée partout le 25/12/2026 :
   - code : https://github.com/jubidatiloki/MyTinyMess, branche `main` ;
   - Android et ordinateur : https://github.com/jubidatiloki/MyTinyMess/releases ;
   - iPhone et navigateur : https://my-tiny-mess-app.web.app.
 - 274 tests, tous verts.
-- Reste à faire pour la 0.34.0 : la publier. Ce PC n'a pas encore les outils nécessaires (au 25/12/2026, voir §2 b et f) : Node.js et Firebase CLI pour le site, Android Studio et JDK 17 pour l'APK (jamais encore construit avec le composant photo), `gh` pour la release GitHub.
+- Ce PC a tous les outils de publication depuis le 25/12/2026. Il a 6 Go de mémoire : la construction de l'APK y est limitée par `C:\Users\benja\.gradle\gradle.properties` (hors du projet) ; fermer Android Studio et Chrome avant de la lancer.
 
 ### À essayer sur de vrais téléphones
 Vérifié par les tests ou dans le navigateur du PC, mais pas sur téléphone :
@@ -67,7 +66,7 @@ Copier le fichier sauvegardé dans `C:\Users\<nom de session>\.android\` sous le
 Pour vérifier que c'est la bonne clé :
 
 ```powershell
-& "C:\Program Files\Eclipse Adoptium\jdk-17.0.18.8-hotspot\bin\keytool.exe" -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -storepass android
+& "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\keytool.exe" -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -storepass android
 ```
 
 La ligne SHA 1 doit être `89:02:12:8F:0C:12:30:7D:0D:32:01:92:2D:85:6B:10:F5:2D:25:94`.
@@ -128,13 +127,13 @@ Services en ligne :
 - [x] Rappels et widget Android
 - [x] Version web installable sur iPhone (sans notifications ni widget)
 - [x] Fenêtre des nouveautés après une mise à jour
-- [x] Contraintes alimentaires et photos des recettes, événements sur plusieurs jours, rappels multiples (0.34.0, à publier)
+- [x] Contraintes alimentaires et photos des recettes, événements sur plusieurs jours, rappels multiples (0.34.0)
 
 ## 5. Journal des dernières versions
 
 | Version | Contenu | Publication |
 |---|---|---|
-| 0.34.0 | Plusieurs rappels, événements sur plusieurs jours, contraintes alimentaires, photos des recettes, pense-bêtes épinglés en haut | pas encore publiée |
+| 0.34.0 | Plusieurs rappels, événements sur plusieurs jours, contraintes alimentaires, photos des recettes, pense-bêtes épinglés en haut | GitHub et site, 25/12/2026 |
 | 0.33.0 | Fenêtre des nouveautés au lancement, seulement après une mise à jour | GitHub et site, 22/12/2026 |
 | 0.32.0 | Bibliothèque : tri par tome et regroupement des sagas | incluse dans la 0.33.0 (pas de release séparée) |
 | 0.31.0 | Objets dans les courses, scan à la suite, pense-bêtes, deux dernières courses | GitHub et site, 22/12/2026 |

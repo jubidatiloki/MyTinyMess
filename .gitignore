@@ -46,3 +46,7 @@ app.*.map.json
 
 # Livraisons construites (APK, zip web)
 /livraison/
+
+# Fichiers temporaires de publication et de construction
+.firebase/
+android/.kotlin/

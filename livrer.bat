@@ -5,7 +5,7 @@ REM  - my_tiny_mess_X.Y.Z.apk      (Android)
 REM  - my_tiny_mess_web_X.Y.Z.zip  (version web autonome, n'importe quel ordinateur)
 cd /d "%~dp0"
 where flutter >nul 2>nul || set "PATH=C:\Users\benja\Documents\flutter\bin;%PATH%"
-call flutter config --jdk-dir="C:\Program Files\Eclipse Adoptium\jdk-17.0.18.8-hotspot" >nul
+call flutter config --jdk-dir="C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot" >nul
 
 REM "version: X.Y.Z+N" : on garde X.Y.Z (N = numero de version Android).
 for /f "tokens=2 delims=:+ " %%v in ('findstr /b "version:" pubspec.yaml') do set VERSION=%%v
